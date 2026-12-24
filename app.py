@@ -1,9 +1,10 @@
 import os
+import re
 import requests
 import feedparser
 import time
 from datetime import datetime, timezone, timedelta
-from html import escape
+from html import escape, unescape
 from deep_translator import GoogleTranslator
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import threading
@@ -70,11 +71,35 @@ def get_market_data():
 
 
 # -------- TRANSLATE --------
+def is_russian(text):
+    return isinstance(text, str) and bool(re.search(r"[А-Яа-яЁё]", text))
+
+
 def translate_text(text):
-    try:
-        return GoogleTranslator(source="auto", target="ru").translate(text)
-    except:
+    if is_russian(text):
         return text
+    # Резервный переводчик с публичным API; токен бота ему не передаётся.
+    try:
+        if len(text.encode("utf-8")) <= 500:
+            response = requests.get(
+                "https://api.mymemory.translated.net/get",
+                params={"q": text, "langpair": "en|ru"},
+                timeout=10,
+            )
+            data = response.json()
+            translated = unescape(data.get("responseData", {}).get("translatedText", ""))
+            if response.ok and str(data.get("responseStatus")) == "200" and is_russian(translated):
+                return translated
+    except Exception:
+        pass
+    try:
+        translated = GoogleTranslator(source="en", target="ru").translate(text)
+        if is_russian(translated):
+            return translated
+    except Exception:
+        pass
+    print("Перевод заголовка недоступен")
+    return None
 
 
 # -------- CLASSIFY --------
@@ -107,6 +132,9 @@ def get_news():
 
 # -------- MARKET MODE --------
 def market_mode(btc, nasdaq, dxy):
+    if btc is None or nasdaq is None or dxy is None:
+        return "⚪ Недостаточно данных"
+
     score = 0
 
     if btc and btc["change"] > 0:
@@ -116,7 +144,7 @@ def market_mode(btc, nasdaq, dxy):
     if dxy and dxy["change"] < 0:
         score += 1
 
-    return "🟢 RISK-ON" if score >= 2 else "🔴 RISK-OFF"
+    return "🟢 Аппетит к риску" if score >= 2 else "🔴 Уход от риска"
 
 
 # -------- SEND MESSAGE --------
@@ -130,31 +158,44 @@ def send_message():
 
     mode = market_mode(btc, nasdaq, dxy)
 
-    message = "📊 <b>Crypto Macro Radar</b>\n\n"
+    message = "📊 <b>Крипто Макро Радар</b>\n\n"
 
     if btc:
         emoji = "🟢" if btc["change"] > 0 else "🔴"
-        message += f"💰 <b>BTC:</b> ${btc['price']:,.0f} {emoji} {btc['change']:.2f}%\n"
+        message += f"💰 <b>Биткоин (BTC):</b> ${btc['price']:,.0f} {emoji} {btc['change']:.2f}%\n"
+    else:
+        message += "💰 <b>Биткоин:</b> котировка недоступна\n"
 
     if nasdaq:
         emoji = "🟢" if nasdaq["change"] > 0 else "🔴"
         message += f"📈 <b>NASDAQ:</b> {emoji} {nasdaq['change']:.2f}%\n"
+    else:
+        message += "📈 <b>NASDAQ:</b> данные недоступны\n"
 
     if dxy:
         emoji = "🔴" if dxy["change"] > 0 else "🟢"
-        message += f"💵 <b>DXY:</b> {emoji} {dxy['change']:.2f}%\n"
+        message += f"💵 <b>Индекс доллара (DXY):</b> {emoji} {dxy['change']:.2f}%\n"
+    else:
+        message += "💵 <b>Индекс доллара:</b> данные недоступны\n"
 
     message += f"\n⚖️ <b>Режим рынка:</b> {mode}\n"
 
     message += "\n━━━━━━━━━━━━━━━━\n\n"
     message += "📰 <b>Главные события</b>\n\n"
 
+    translated_count = 0
     for n in news:
         translated = translate_text(n)
+        if not translated:
+            continue
         category = classify_news(n)
-
         message += f"{category}\n"
-        message += f"{escape(translated or n)}\n\n"
+        message += f"{escape(translated)}\n\n"
+        translated_count += 1
+    if not news:
+        message += "Новости временно недоступны.\n\n"
+    elif translated_count < len(news):
+        message += "⚠️ Некоторые заголовки не показаны: перевод временно недоступен.\n\n"
 
     message += "━━━━━━━━━━━━━━━━\n"
     message += f"⏱ Обновление: {datetime.now(CHELYABINSK_TZ).strftime('%H:%M')} (Челябинск)"
