@@ -244,6 +244,28 @@ def report(trades,days):
                            for s in SYMBOLS if (sub:=[t for t in trades if t["symbol"]==s])})
 
 
+def derivatives_context():
+    # Informational only: current venue snapshot, not an input into historical tests.
+    try:
+        req=urllib.request.Request("https://api.hyperliquid.xyz/info",
+            data=json.dumps({"type":"metaAndAssetCtxs"}).encode(),
+            headers={"Content-Type":"application/json","User-Agent":"Mozilla/5.0"})
+        with urllib.request.urlopen(req,timeout=15) as response:
+            meta,contexts=json.load(response)
+        included={s[:-4] for s in SYMBOLS}
+        for m,c in zip(meta["universe"],contexts):
+            if m["name"] not in included:
+                continue
+            funding,oi,mark=[float(c[k]) for k in ("funding","openInterest","markPx")]
+            if not all(math.isfinite(x) for x in (funding,oi,mark)) or oi<0 or mark<=0:
+                continue
+            print("DERIVATIVE "+json.dumps(dict(venue="Hyperliquid",asset=m["name"],
+                    as_of=dt.datetime.now(dt.timezone.utc).isoformat(),funding_hourly_pct=100*funding,
+                    open_interest_asset=oi,open_interest_notional_usd=oi*mark)))
+    except Exception as e:
+        print("DERIVATIVE unavailable",type(e).__name__)
+
+
 def main(historical=False,paper=False):
     end=int(time.time()*1000)//STEP*STEP
     if historical:
@@ -256,6 +278,7 @@ def main(historical=False,paper=False):
             return
         if end<=paper_start:
             print('PAPER waiting for first closed candle')
+            derivatives_context()
             return
         start=paper_start-15*DAY
     else:
@@ -269,6 +292,7 @@ def main(historical=False,paper=False):
     if paper:
         trades,stats=simulate(data,paper_start,end,market,one,four,'breakout',force_end=False)
         print('PAPER_RESULT '+json.dumps(dict(as_of=dt.datetime.fromtimestamp(end/1000,dt.timezone.utc).isoformat(),filters=stats,**report(trades,(end-paper_start)/DAY))))
+        derivatives_context()
         return
     # First 12 days warm-up. Two non-overlapping evaluation periods.
     boundary=end-(90 if historical else 30)*DAY
