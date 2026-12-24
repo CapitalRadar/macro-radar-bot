@@ -155,7 +155,19 @@ def baskets():
     ex = [x for x in rows if x["id"] not in ("bitcoin","ethereum")]
     if len(ex)!=123:
         raise ValueError("missing BTC or ETH")
-    return dict(total3=basket(ex),others=basket(rows[10:]),stamp=min(stamps))
+    all_cap = basket(rows)
+    btc_row = next(x for x in rows if x["id"]=="bitcoin")
+    share = 100*num(btc_row["market_cap"])/all_cap["value"]
+    share_delta = None
+    if all_cap["change"] is not None:
+        try:
+            prev_btc = num(btc_row["market_cap"])-num(btc_row["market_cap_change_24h"])
+            prev_all = all_cap["value"]/(1+all_cap["change"]/100)
+            if prev_btc>0 and prev_all>0:
+                share_delta = share-100*prev_btc/prev_all
+        except (ValueError,TypeError,KeyError):
+            pass
+    return dict(total3=basket(ex),others=basket(rows[10:]),stamp=min(stamps),share_delta=share_delta)
 
 
 def snapshot():
@@ -185,7 +197,9 @@ def format_report(s):
             v = b[key]
             ch = f" | {v['change']:+.2f}% за 24ч" if v["change"] is not None else ""
             lines.append(f"{label}: {v['value']/1e9:,.1f} млрд USD{ch}")
-        lines.append(f"CoinGecko: топ-125, {stamp(b)}. Расчётные аналоги, не индексы TradingView.")
+        if b["share_delta"] is not None:
+            lines.append(f"Доля BTC в топ-125: {b['share_delta']:+.2f} п.п. за 24ч")
+        lines.append(f"CoinGecko: топ-125 (текущий состав), {stamp(b)}. Расчётные аналоги, не индексы TradingView.")
     else:
         lines.append("TOTAL3 / OTHERS: данные недоступны")
     lines += ["","🏛 <b>Макроэкономика</b>",quote(s["dxy"],"DXY (изменение за сессию)",2)]
@@ -195,9 +209,9 @@ def format_report(s):
         if not r:
             lines.append(f"{label}: данные недоступны")
             continue
-        ch = f" | {r['delta']*100:+.0f} б.п. к пред. дню" if r["delta"] is not None else ""
-        week = f"; {r['week']*100:+.0f} б.п. за 5 сессий" if r["week"] is not None else ""
-        lines.append(f"{label}: {r['value']:.2f}%{ch}{week} ({r['date'][5:]})")
+        ch = f" | {round(r['delta']*100):+d} б.п. к пред. дню" if r["delta"] is not None else ""
+        week = f"; {round(r['week']*100):+d} б.п. за 5 сессий" if r["week"] is not None else ""
+        lines.append(f"{label}: {r['value']:.2f}%{ch}{week} ({datetime.fromisoformat(r['date']).strftime('%d.%m')})")
     if any(rates.values()):
         lines.append("Минфин США: последние дневные данные. *Разница US10Y и TIPS; 1 б.п. = 0,01 п.п.")
     d,n,r = s["dxy"],rates.get("US10Y"),rates.get("TIPS")
@@ -215,11 +229,12 @@ def format_report(s):
         lines.append("⚪ Недостаточно сопоставимых макроданных для оценки.")
     btc,eth = s["btc"],s["ethbtc"]
     if btc and eth and b and b["others"]["change"] is not None:
-        if eth["change"]>0 and b["others"]["change"]>btc["change"] and b["others"]["change"]>0:
-            lines.append("Альткоины опережают BTC за сутки; требуется подтверждение по BTC.D.")
+        if eth["change"]>0 and b["others"]["change"]>btc["change"] and b["others"]["change"]>0 and b["share_delta"] is not None and b["share_delta"]<0:
+            lines.append("Альткоины опережают BTC, его доля в топ-125 снижается. Суточный сигнал, не подтверждение альтсезона.")
         elif eth["change"]<0 and b["others"]["change"]<btc["change"]:
             lines.append("Альткоины отстают от BTC за сутки.")
         else:
             lines.append("Однозначной ротации в альткоины за сутки не видно.")
+    lines.append('Графики: <a href="https://www.tradingview.com/symbols/BTC.D/">BTC.D</a> | <a href="https://www.tradingview.com/symbols/TOTAL3/">TOTAL3</a> | <a href="https://www.tradingview.com/symbols/OTHERS/">OTHERS</a>')
     lines.append("Это обзор рынка, не сигнал на сделку.")
     return "\n".join(lines)
