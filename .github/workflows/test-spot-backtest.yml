@@ -12,5 +12,5 @@ jobs:
       - uses: actions/setup-python@v4
         with:
           python-version: '3.10'
-      - name: First historical test (no orders or messages)
+      - name: Compare exploratory strategies (no orders or messages)
         run: python research/spot_backtest.py
