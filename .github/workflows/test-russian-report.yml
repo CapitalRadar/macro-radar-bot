@@ -1,36 +1,29 @@
-name: Check Russian news feeds
+name: Verify native Russian report
 on:
   push:
     branches: [main]
     paths: ['.github/workflows/test-russian-report.yml']
 jobs:
-  verify-feeds:
+  verify-report:
     if: github.event.deleted == false
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v3
       - uses: actions/setup-python@v4
         with:
           python-version: '3.10'
-      - run: pip install requests feedparser
-      - name: Test public news feeds
+      - run: pip install -r requirements.txt
+      - name: Confirm Russian headlines and send report
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
         run: |
           python - <<'PY'
-          import requests, feedparser, re
-          from concurrent.futures import ThreadPoolExecutor
-          urls = {
-              "bits": "https://bits.media/rss2/",
-              "forklog": "https://forklog.com/feed/",
-              "beincrypto": "https://ru.beincrypto.com/feed/",
-          }
-          def check(item):
-              name, url = item
-              try:
-                  r = requests.get(url, timeout=12, headers={"User-Agent": "MacroRadarNewsBot/1.0"})
-                  titles = [e.get("title", "") for e in feedparser.parse(r.content).entries]
-                  ru = sum(bool(re.search(r"[А-Яа-яЁё]", t)) for t in titles)
-                  print(name, "HTTP", r.status_code, "entries", len(titles), "Russian", ru)
-              except Exception as e:
-                  print(name, type(e).__name__)
-          with ThreadPoolExecutor(max_workers=3) as pool:
-              list(pool.map(check, urls.items()))
+          import app
+          news = app.get_news()
+          assert len(news) >= 1
+          assert all(app.is_russian(title) for title in news)
+          print("Русскоязычных заголовков:", len(news))
+          app.get_news = lambda: news
+          app.send_message()
           PY
