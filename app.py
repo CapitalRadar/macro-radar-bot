@@ -8,6 +8,7 @@ from html import escape, unescape
 from deep_translator import GoogleTranslator
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import threading
+from market_data import snapshot, format_report
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 CHAT_ID = os.environ.get("CHAT_ID")
@@ -22,55 +23,6 @@ RSS_FEEDS = [
 
 SEND_HOURS = [6, 11, 16, 21]  # Челябинск UTC+5
 CHELYABINSK_TZ = timezone(timedelta(hours=5))
-
-
-# -------- BTC PRICE --------
-def get_btc_data():
-    try:
-        r = requests.get(
-            "https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT", timeout=10
-        )
-        data = r.json()
-        return {
-            "price": float(data["lastPrice"]),
-            "change": float(data["priceChangePercent"]),
-        }
-    except:
-        return None
-
-
-# -------- NASDAQ + DXY --------
-def get_market_data():
-    try:
-        url = "https://query1.finance.yahoo.com/v7/finance/quote?symbols=^IXIC,^DXY"
-
-        headers = {
-            "User-Agent": "Mozilla/5.0"
-        }
-
-        r = requests.get(url, headers=headers, timeout=10)
-        data = r.json()["quoteResponse"]["result"]
-
-        nasdaq = None
-        dxy = None
-
-        for item in data:
-            if item["symbol"] == "^IXIC":
-                nasdaq = {
-                    "price": item["regularMarketPrice"],
-                    "change": item["regularMarketChangePercent"],
-                }
-            elif item["symbol"] == "^DXY":
-                dxy = {
-                    "price": item["regularMarketPrice"],
-                    "change": item["regularMarketChangePercent"],
-                }
-
-        return nasdaq, dxy
-
-    except Exception as e:
-        print("Market data error:", e)
-        return None, None
 
 
 # -------- TRANSLATE --------
@@ -151,56 +103,16 @@ def get_news():
     return headlines
 
 
-# -------- MARKET MODE --------
-def market_mode(btc, nasdaq, dxy):
-    if btc is None or nasdaq is None or dxy is None:
-        return "⚪ Недостаточно данных"
-
-    score = 0
-
-    if btc and btc["change"] > 0:
-        score += 1
-    if nasdaq and nasdaq["change"] > 0:
-        score += 1
-    if dxy and dxy["change"] < 0:
-        score += 1
-
-    return "🟢 Аппетит к риску" if score >= 2 else "🔴 Уход от риска"
-
-
 # -------- SEND MESSAGE --------
 def send_message():
     if not BOT_TOKEN or not CHAT_ID:
         raise RuntimeError("Telegram: BOT_TOKEN or CHAT_ID is missing")
 
-    btc = get_btc_data()
-    nasdaq, dxy = get_market_data()
+    data = snapshot()
     news = get_news()
 
-    mode = market_mode(btc, nasdaq, dxy)
-
     message = "📊 <b>Крипто Макро Радар</b>\n\n"
-
-    if btc:
-        emoji = "🟢" if btc["change"] > 0 else "🔴"
-        message += f"💰 <b>Биткоин (BTC):</b> ${btc['price']:,.0f} {emoji} {btc['change']:.2f}%\n"
-    else:
-        message += "💰 <b>Биткоин:</b> котировка недоступна\n"
-
-    if nasdaq:
-        emoji = "🟢" if nasdaq["change"] > 0 else "🔴"
-        message += f"📈 <b>NASDAQ:</b> {emoji} {nasdaq['change']:.2f}%\n"
-    else:
-        message += "📈 <b>NASDAQ:</b> данные недоступны\n"
-
-    if dxy:
-        emoji = "🔴" if dxy["change"] > 0 else "🟢"
-        message += f"💵 <b>Индекс доллара (DXY):</b> {emoji} {dxy['change']:.2f}%\n"
-    else:
-        message += "💵 <b>Индекс доллара:</b> данные недоступны\n"
-
-    message += f"\n⚖️ <b>Режим рынка:</b> {mode}\n"
-
+    message += format_report(data) + "\n"
     message += "\n━━━━━━━━━━━━━━━━\n\n"
     message += "📰 <b>Главные события</b>\n\n"
 
@@ -226,6 +138,7 @@ def send_message():
         "chat_id": CHAT_ID,
         "text": message,
         "parse_mode": "HTML",
+        "disable_web_page_preview": True,
     }
 
     try:
