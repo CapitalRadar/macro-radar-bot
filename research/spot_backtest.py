@@ -181,7 +181,7 @@ def local_day(ms):
     return dt.datetime.fromtimestamp(ms/1000,LOCAL).date().isoformat()
 
 
-def simulate(data,begin,end,market,one,four,mode):
+def simulate(data,begin,end,market,one,four,mode,force_end=True):
     stats=Counter()
     timeline=data["BTCUSDT"]
     position=pending=None
@@ -203,7 +203,7 @@ def simulate(data,begin,end,market,one,four,mode):
             pending=None
         if position:
             result=exit_at(data[position["symbol"]][i],position,
-                           i-position["index"]+1>=MAX_BARS or b.t+STEP>=end)
+                           i-position["index"]+1>=MAX_BARS or (force_end and b.t+STEP>=end))
             if result:
                 price,why=result
                 entry=position["entry"]
@@ -220,6 +220,7 @@ def simulate(data,begin,end,market,one,four,mode):
             if candidates:
                 _,sym,c=max(candidates,key=lambda x:(x[0],x[1]))
                 pending=(sym,c)
+    stats['open_positions']=int(position is not None)
     return trades,dict(stats)
 
 
@@ -243,17 +244,32 @@ def report(trades,days):
                            for s in SYMBOLS if (sub:=[t for t in trades if t["symbol"]==s])})
 
 
-def main(historical=False):
+def main(historical=False,paper=False):
     end=int(time.time()*1000)//STEP*STEP
     if historical:
         end-=90*DAY
-    start=end-(180 if historical else 90)*DAY
+    if paper:
+        paper_start=int(dt.datetime(2026,12,25,tzinfo=dt.timezone.utc).timestamp()*1000)
+        stop=paper_start+30*DAY
+        if end>stop:
+            print('PAPER collection window ended; no new processing')
+            return
+        if end<=paper_start:
+            print('PAPER waiting for first closed candle')
+            return
+        start=paper_start-15*DAY
+    else:
+        start=end-(180 if historical else 90)*DAY
     symbols=[s for s in SYMBOLS if not historical or s!='HYPEUSDT']
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         data=dict(zip(symbols,pool.map(lambda s:load(s,start,end),symbols)))
     one={s:Trend(b,4) for s,b in data.items()}
     four={s:Trend(b,16) for s,b in data.items()}
     market=four["BTCUSDT"]
+    if paper:
+        trades,stats=simulate(data,paper_start,end,market,one,four,'breakout',force_end=False)
+        print('PAPER_RESULT '+json.dumps(dict(as_of=dt.datetime.fromtimestamp(end/1000,dt.timezone.utc).isoformat(),filters=stats,**report(trades,(end-paper_start)/DAY))))
+        return
     # First 12 days warm-up. Two non-overlapping evaluation periods.
     boundary=end-(90 if historical else 30)*DAY
     for mode in ("breakout","pullback"):
@@ -281,6 +297,9 @@ def self_test():
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument('--historical',action='store_true',help='Earlier non-overlapping six-symbol window; HYPE unavailable on Binance then')
+    parser.add_argument('--paper',action='store_true',help='Forward paper evaluation, no orders or messages')
     args=parser.parse_args()
+    if args.historical and args.paper:
+        parser.error('Choose one mode')
     self_test()
-    main(args.historical)
+    main(args.historical,args.paper)
