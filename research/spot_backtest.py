@@ -4,6 +4,7 @@ Data: closed Binance 15m candles. 1h and 4h derived without lookahead.
 One fixed strategy, not optimized. Latest 30 days are a separate period,
 not a pristine out-of-sample test (universe picked with recent data).
 """
+import argparse
 import bisect
 import concurrent.futures
 from collections import Counter
@@ -242,16 +243,19 @@ def report(trades,days):
                            for s in SYMBOLS if (sub:=[t for t in trades if t["symbol"]==s])})
 
 
-def main():
+def main(historical=False):
     end=int(time.time()*1000)//STEP*STEP
-    start=end-90*DAY
+    if historical:
+        end-=90*DAY
+    start=end-(180 if historical else 90)*DAY
+    symbols=[s for s in SYMBOLS if not historical or s!='HYPEUSDT']
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        data=dict(zip(SYMBOLS,pool.map(lambda s:load(s,start,end),SYMBOLS)))
+        data=dict(zip(symbols,pool.map(lambda s:load(s,start,end),symbols)))
     one={s:Trend(b,4) for s,b in data.items()}
     four={s:Trend(b,16) for s,b in data.items()}
     market=four["BTCUSDT"]
     # First 12 days warm-up. Two non-overlapping evaluation periods.
-    boundary=end-30*DAY
+    boundary=end-(90 if historical else 30)*DAY
     for mode in ("breakout","pullback"):
         for name,l,r in [("early",start+12*DAY,boundary),("recent",boundary,end)]:
             trades,stats=simulate(data,l,r,market,one,four,mode)
@@ -275,5 +279,8 @@ def self_test():
 
 
 if __name__=="__main__":
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--historical',action='store_true',help='Earlier non-overlapping six-symbol window; HYPE unavailable on Binance then')
+    args=parser.parse_args()
     self_test()
-    main()
+    main(args.historical)
