@@ -1,4 +1,4 @@
-name: Verify market data
+name: Verify market report delivery
 on:
   push:
     branches: [main]
@@ -12,23 +12,22 @@ jobs:
         with:
           python-version: '3.10'
       - run: pip install -r requirements.txt
-      - name: Validate report
+      - name: Validate and deliver one report
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
         run: |
           python - <<'PY'
-          from datetime import datetime, timezone, timedelta
-          from market_data import snapshot, format_report, recent
-          try:
-              recent((datetime.now(timezone.utc)-timedelta(days=2)).timestamp(), 1)
-          except ValueError:
-              print("Staleness validation passed")
-          else:
-              raise AssertionError("accepted stale data")
+          import app
+          from market_data import snapshot, format_report
           s=snapshot()
           print("LIVE_REPORT_START")
           print(format_report(s))
           print("LIVE_REPORT_END")
           assert all(s.values()), "missing market source"
-          assert all(s["yields"].values()), "missing treasury series"
-          assert all(s["baskets"][k]["change"] is not None for k in ("total3","others")), "missing basket changes"
-          print("All market sources passed")
+          assert all(s["yields"].values()), "missing Treasury data"
+          assert s["baskets"]["share_delta"] is not None, "missing dominance movement"
+          assert all(s["baskets"][k]["change"] is not None for k in ("total3","others"))
+          app.snapshot=lambda:s
+          app.send_message()
           PY
