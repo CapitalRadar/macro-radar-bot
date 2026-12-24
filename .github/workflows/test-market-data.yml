@@ -10,29 +10,38 @@ jobs:
       - name: Check public market data
         run: |
           python - <<'PY'
-          import urllib.request, concurrent.futures
+          import urllib.request, concurrent.futures, xml.etree.ElementTree as ET, datetime, json
+          now=datetime.datetime.now(datetime.timezone.utc)
+          start=(now-datetime.timedelta(days=30)).date()
           urls = {
             'binance_btc':'https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT',
             'binance_ethbtc':'https://data-api.binance.vision/api/v3/ticker/24hr?symbol=ETHBTC',
             'kraken':'https://api.kraken.com/0/public/Ticker?pair=XBTUSD,ETHXBT',
             'coingecko_global':'https://api.coingecko.com/api/v3/global',
             'coingecko_markets':'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=125&page=1&sparkline=false',
-            'fred':'https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10,DFII10,T10YIE,DGS3',
+            'fred':f'https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10,DFII10,T10YIE,DGS3&cosd={start}',
             'dxy':'https://query1.finance.yahoo.com/v8/finance/chart/DX-Y.NYB?range=5d&interval=1d',
             'dxy2':'https://query2.finance.yahoo.com/v8/finance/chart/DX-Y.NYB?range=5d&interval=1d',
-            'treasury':'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=202612',
+            'treasury':f'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month={now:%Y%m}',
+            'treasury_real':f'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_real_yield_curve&field_tdr_date_value_month={now:%Y%m}',
             'coinpaprika':'https://api.coinpaprika.com/v1/global',
           }
           def test(item):
               k,u=item
               try:
-                  with urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=15) as r:
+                  with urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=25) as r:
                       data=r.read().decode()
                       if k=='fred': data=data.splitlines()[-12:]
+                      elif k.startswith('treasury'):
+                          root=ET.fromstring(data)
+                          rows=[{x.tag.split('}')[-1]:x.text for x in p} for p in root.iter() if p.tag.split('}')[-1]=='properties']
+                          data=f'count={len(rows)} last={rows[-3:]}'
+                      elif k=='coingecko_global':
+                          g=json.loads(data)['data']; data={key:g.get(key) for key in ['market_cap_percentage','updated_at']}
                       elif k=='coingecko_markets':
                           import json
                           rows=json.loads(data)
-                          data=str([(i.get('id'),i.get('market_cap'),i.get('last_updated')) for i in rows[:3]])+f' count={len(rows)}'
+                          data=str(rows[0])+f' count={len(rows)}'
                       return f'DIAG {k} {r.status} {str(data)[:2600]}'
               except Exception as e: return f'DIAG {k} ERROR {type(e).__name__} {e}'
           with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
