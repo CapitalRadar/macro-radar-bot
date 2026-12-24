@@ -1,0 +1,39 @@
+name: Independent historical spot check
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/test-spot-independent.yml']
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+      - name: Validate earlier window without optimizing strategy
+        run: python research/spot_backtest.py --historical
+      - name: Check public derivatives context sources
+        if: always()
+        run: |
+          python - <<'PY'
+          import urllib.request, json
+          coins={"BTC","ETH","BNB","HYPE","ZEC","NEAR","SOL"}
+          try:
+              req=urllib.request.Request("https://api.hyperliquid.xyz/info",data=json.dumps({"type":"metaAndAssetCtxs"}).encode(),headers={"Content-Type":"application/json","User-Agent":"Mozilla/5.0"})
+              with urllib.request.urlopen(req,timeout=15) as r:
+                  d=json.load(r)
+              for m,c in zip(d[0]["universe"],d[1]):
+                  if m["name"] in coins:
+                      print("DERIVATIVE "+json.dumps({"source":"Hyperliquid","coin":m["name"],"funding":c["funding"],"open_interest":c["openInterest"],"mark":c["markPx"]}))
+          except Exception as e:
+              print("DERIVATIVE unavailable",type(e).__name__,str(e))
+          try:
+              url="https://api.bybit.com/v5/market/open-interest?category=linear&symbol=BTCUSDT&intervalTime=1h&limit=5"
+              with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0"}),timeout=15) as r:
+                  data=json.load(r)
+              print("OI_HISTORY "+json.dumps(data)[:1500])
+          except Exception as e:
+              print("OI_HISTORY unavailable",type(e).__name__,str(e))
+          PY
