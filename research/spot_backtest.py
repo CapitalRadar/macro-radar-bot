@@ -6,6 +6,7 @@ not a pristine out-of-sample test (universe picked with recent data).
 """
 import bisect
 import concurrent.futures
+from collections import Counter
 import datetime as dt
 import json
 import math
@@ -111,30 +112,50 @@ class Trend:
         return yes,self.fast[i]
 
 
-def candidate(bars,i,one,four,market):
+def local_rising(trend,at):
+    i=bisect.bisect_right(trend.ends,at)-1
+    return i>=75 and trend.bars[i].c>trend.fast[i] and trend.fast[i]>trend.fast[i-3]
+
+
+def candidate(bars,i,one,four,market,mode,stats):
     if i<21:
         return None
     b=bars[i]
     at=b.t+STEP
-    if not market.value(at)[0] or not four.value(at)[0]:
+    stats["seen"]+=1
+    if not (market.value(at)[0] if mode=="breakout" else local_rising(market,at)):
         return None
+    stats["market"]+=1
+    if not (four.value(at)[0] if mode=="breakout" else local_rising(four,at)):
+        return None
+    stats["coin_4h"]+=1
     up,fast=one.value(at)
     if not up:
         return None
+    stats["coin_1h"]+=1
     prev=bars[i-20:i]
-    if b.c<=max(x.h for x in prev):
-        return None
+    if mode=="breakout":
+        if b.c<=max(x.h for x in prev):
+            return None
+    else:
+        # Reclaim a short consolidation after a dip toward the 1h trend.
+        if b.c<=max(x.h for x in prev[-3:]) or min(x.l for x in prev[-8:])>fast*1.004:
+            return None
+    stats["trigger"]+=1
     volume=statistics.median(x.q for x in prev)
-    if volume<=0 or b.q<1.3*volume:
+    if volume<=0 or b.q<(1.3 if mode=="breakout" else 1.15)*volume:
         return None
+    stats["volume"]+=1
     tr=[max(x.h-x.l,abs(x.h-y.c),abs(x.l-y.c)) for y,x in zip(bars[i-14:i],bars[i-13:i+1])]
     atr=statistics.mean(tr)
-    if b.c-fast>3*atr:
+    if b.c-fast>(3 if mode=="breakout" else 4)*atr:
         return None
+    stats["extension"]+=1
     stop=min(x.l for x in bars[i-7:i+1])-0.15*atr
     risk=(b.c-stop)/b.c
     if not 0.006<=risk<=0.025:
         return None
+    stats["risk"]+=1
     target=b.c*(1+max(0.02,2*risk))
     if target/b.c-1>0.050001:
         return None
@@ -159,7 +180,8 @@ def local_day(ms):
     return dt.datetime.fromtimestamp(ms/1000,LOCAL).date().isoformat()
 
 
-def simulate(data,begin,end,market,one,four):
+def simulate(data,begin,end,market,one,four,mode):
+    stats=Counter()
     timeline=data["BTCUSDT"]
     position=pending=None
     trades=[]
@@ -191,13 +213,13 @@ def simulate(data,begin,end,market,one,four):
         if not position and b.t+STEP<end and day_count.get(local_day(b.t+STEP),0)<2:
             candidates=[]
             for sym,bars in data.items():
-                c=candidate(bars,i,one[sym],four[sym],market)
+                c=candidate(bars,i,one[sym],four[sym],market,mode,stats)
                 if c:
                     candidates.append((c["score"],sym,c))
             if candidates:
                 _,sym,c=max(candidates,key=lambda x:(x[0],x[1]))
                 pending=(sym,c)
-    return trades
+    return trades,dict(stats)
 
 
 def report(trades,days):
@@ -230,11 +252,12 @@ def main():
     market=four["BTCUSDT"]
     # First 12 days warm-up. Two non-overlapping evaluation periods.
     boundary=end-30*DAY
-    for name,l,r in [("early",start+12*DAY,boundary),("recent",boundary,end)]:
-        trades=simulate(data,l,r,market,one,four)
-        print("RESULT "+json.dumps(dict(period=name,from_utc=dt.datetime.fromtimestamp(l/1000,dt.timezone.utc).isoformat(),
-                                       to_utc=dt.datetime.fromtimestamp(r/1000,dt.timezone.utc).isoformat(),
-                                       **report(trades,(r-l)//DAY))))
+    for mode in ("breakout","pullback"):
+        for name,l,r in [("early",start+12*DAY,boundary),("recent",boundary,end)]:
+            trades,stats=simulate(data,l,r,market,one,four,mode)
+            print("RESULT "+json.dumps(dict(strategy=mode,period=name,from_utc=dt.datetime.fromtimestamp(l/1000,dt.timezone.utc).isoformat(),
+                                           to_utc=dt.datetime.fromtimestamp(r/1000,dt.timezone.utc).isoformat(),
+                                           filters=stats,**report(trades,(r-l)//DAY))))
 
 
 def self_test():
