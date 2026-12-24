@@ -1,0 +1,26 @@
+name: Paper spot research (no orders or notifications)
+on:
+  schedule:
+    - cron: "25 0 * * *"
+  push:
+    branches: [main]
+    paths: ['.github/workflows/paper-spot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: paper-spot
+  cancel-in-progress: false
+jobs:
+  paper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+      - name: Validate code and replay only completed candles
+        run: |
+          python -m py_compile research/spot_backtest.py
+          python research/spot_backtest.py --paper
