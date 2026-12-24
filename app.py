@@ -2,7 +2,8 @@ import os
 import requests
 import feedparser
 import time
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
+from html import escape
 from deep_translator import GoogleTranslator
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import threading
@@ -16,14 +17,14 @@ RSS_FEEDS = [
 ]
 
 SEND_HOURS = [6, 11, 16, 21]  # Челябинск UTC+5
-last_sent_hour = None
+CHELYABINSK_TZ = timezone(timedelta(hours=5))
 
 
 # -------- BTC PRICE --------
 def get_btc_data():
     try:
         r = requests.get(
-            "https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT"
+            "https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT", timeout=10
         )
         data = r.json()
         return {
@@ -120,7 +121,8 @@ def market_mode(btc, nasdaq, dxy):
 
 # -------- SEND MESSAGE --------
 def send_message():
-    global last_sent_hour
+    if not BOT_TOKEN or not CHAT_ID:
+        raise RuntimeError("Telegram: BOT_TOKEN or CHAT_ID is missing")
 
     btc = get_btc_data()
     nasdaq, dxy = get_market_data()
@@ -152,10 +154,10 @@ def send_message():
         category = classify_news(n)
 
         message += f"{category}\n"
-        message += f"{translated}\n\n"
+        message += f"{escape(translated or n)}\n\n"
 
     message += "━━━━━━━━━━━━━━━━\n"
-    message += f"⏱ Обновление: {datetime.now().strftime('%H:%M')} (Челябинск)"
+    message += f"⏱ Обновление: {datetime.now(CHELYABINSK_TZ).strftime('%H:%M')} (Челябинск)"
 
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
     data = {
@@ -164,17 +166,29 @@ def send_message():
         "parse_mode": "HTML",
     }
 
-    requests.post(url, data=data)
+    try:
+        response = requests.post(url, data=data, timeout=20)
+    except requests.RequestException:
+        raise RuntimeError("Telegram: network request failed") from None
+    try:
+        result = response.json()
+    except ValueError:
+        raise RuntimeError(f"Telegram: invalid response (HTTP {response.status_code})") from None
+    if not response.ok or not result.get("ok"):
+        raise RuntimeError(f"Telegram: delivery rejected (HTTP {response.status_code}, API code {result.get('error_code', 'unknown')})")
+    print("Telegram: сообщение отправлено")
 
-    # фиксируем именно челябинский час
-    now = datetime.utcnow()
+
+def should_send(event_name, current_hour):
+    return event_name == "workflow_dispatch" or current_hour in SEND_HOURS
+
 
 if __name__ == "__main__":
-    now = datetime.utcnow()
-    current_hour = (now.hour + 5) % 24
+    current_hour = datetime.now(CHELYABINSK_TZ).hour
+    event_name = os.environ.get("GITHUB_EVENT_NAME", "")
 
-    if current_hour in SEND_HOURS:
-        print("Отправка сообщения")
+    if should_send(event_name, current_hour):
+        print("Ручной запуск: отправка сообщения" if event_name == "workflow_dispatch" else "Отправка сообщения по расписанию")
         send_message()
     else:
         print("Не время отправки")
