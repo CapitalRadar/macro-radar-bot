@@ -13,6 +13,9 @@ BOT_TOKEN = os.environ.get("BOT_TOKEN")
 CHAT_ID = os.environ.get("CHAT_ID")
 
 RSS_FEEDS = [
+    "https://bits.media/rss2/",
+    "https://forklog.com/feed/",
+    "https://ru.beincrypto.com/feed/",
     "https://feeds.reuters.com/reuters/businessNews",
     "https://www.coindesk.com/arc/outboundfeeds/rss/",
 ]
@@ -106,15 +109,15 @@ def translate_text(text):
 def classify_news(title):
     t = title.lower()
 
-    if "rate" in t or "inflation" in t:
+    if any(w in t for w in ("rate", "inflation", "ставк", "инфляц", "фрс")):
         return "🔵 Денежная политика"
-    elif "etf" in t:
+    elif any(w in t for w in ("etf", "институцион", "биржевый фонд")):
         return "🟣 ETF и институционалы"
-    elif "nasdaq" in t or "tech" in t:
+    elif any(w in t for w in ("nasdaq", "tech", "технолог", "насдак")):
         return "🟢 Технологический рынок"
-    elif "dollar" in t or "yield" in t:
+    elif any(w in t for w in ("dollar", "yield", "доллар", "доходност", "облигац")):
         return "🟡 Доллар и облигации"
-    elif "war" in t or "sanction" in t:
+    elif any(w in t for w in ("war", "sanction", "санкц", "геополит")):
         return "🔴 Геополитика"
     else:
         return "🟠 Крипторынок"
@@ -123,11 +126,29 @@ def classify_news(title):
 # -------- GET NEWS --------
 def get_news():
     headlines = []
+    seen = set()
     for url in RSS_FEEDS:
-        feed = feedparser.parse(url)
-        for entry in feed.entries[:2]:
-            headlines.append(entry.title)
-    return headlines[:5]
+        try:
+            response = requests.get(url, timeout=12, headers={"User-Agent": "MacroRadarNewsBot/1.0"})
+            response.raise_for_status()
+            feed = feedparser.parse(response.content)
+        except Exception as e:
+            print("Лента новостей недоступна:", url, type(e).__name__)
+            continue
+        count = 0
+        for entry in feed.entries:
+            title = entry.get("title", "").strip()
+            key = title.casefold()
+            if not title or key in seen:
+                continue
+            seen.add(key)
+            headlines.append(title)
+            count += 1
+            if len(headlines) >= 5:
+                return headlines
+            if count >= 2:
+                break
+    return headlines
 
 
 # -------- MARKET MODE --------
