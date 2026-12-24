@@ -273,9 +273,10 @@ def main(historical=False,paper=False):
     if paper:
         paper_start=int(dt.datetime(2026,12,25,tzinfo=dt.timezone.utc).timestamp()*1000)
         stop=paper_start+30*DAY
-        if end>stop:
+        if end>stop+DAY:
             print('PAPER collection window ended; no new processing')
             return
+        end=min(end,stop)
         if end<=paper_start:
             print('PAPER waiting for first closed candle')
             derivatives_context()
