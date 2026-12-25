@@ -46,6 +46,7 @@ def send(msg):
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--send",action="store_true");a=p.parse_args()
     msg=summaries()
-    if not msg:print("PAPER_REPORT_STOPPED");exit(0)
+    if not msg:
+        print("PAPER_REPORT_WAITING" if time.time()*1000<START+v.STEP else "PAPER_REPORT_WINDOW_ENDED");exit(0)
     print("PAPER_REPORT_PREVIEW\n"+msg)
     if a.send:send(msg)
