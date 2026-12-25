@@ -24,3 +24,6 @@ jobs:
         run: |
           python -m py_compile research/spot_backtest.py
           python -u research/spot_backtest.py --paper
+      - name: Record spot liquidity and flow context (research only)
+        continue-on-error: true
+        run: python -u research/spot_context.py
