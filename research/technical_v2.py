@@ -223,7 +223,7 @@ def statistics(trades,days):
                 max_drawdown_pct=100*dd,total_equity_pct=100*(eq-1),max_loss_streak=worst,avg_hours=st.mean(t["hours"] for t in trades),
                 by_symbol={s:{"n":len(q),"avg":100*st.mean(t["net"] for t in q)} for s in set(t["symbol"] for t in trades) if (q:=[t for t in trades if t["symbol"]==s])})
 
-def simulate(data,ff,start,end,variant,maxbars=192,fee=.001,slip=.0005,force_end=True):
+def simulate(data,ff,start,end,variant,maxbars=192,fee=.001,slip=.0005,force_end=True,allow_week=False):
     btc=ff["BTCUSDT"];market=old.Trend(data["BTCUSDT"],16)
     ones={s:old.Trend(b,4) for s,b in data.items()};fours={s:old.Trend(b,16) for s,b in data.items()}
     from collections import Counter
@@ -243,7 +243,10 @@ def simulate(data,ff,start,end,variant,maxbars=192,fee=.001,slip=.0005,force_end
             if x.o<=stop:price=x.o;why="stop_gap"
             elif x.l<=stop:price=stop;why="stop"
             elif x.h>=target:price=target;why="target"
-            elif i-position["index"]+1>=maxbars or (force_end and b.t+STEP>=end):price=x.c;why="timeout"
+            elif i-position["index"]+1>=maxbars or (force_end and b.t+STEP>=end):
+                f=ff[position["symbol"]][240];j=f.ix(b.t+STEP);age=i-position["index"]+1
+                extend=allow_week and age<672 and f.trend(j) and f.adx[j] is not None and f.adx[j]>=25 and f.di[j][0]>f.di[j][1]
+                if not extend or (force_end and b.t+STEP>=end):price=x.c;why="timeout"
             if why:
                 net=(price*(1-slip)*(1-fee)-position["entry"]*(1+fee))/(position["entry"]*(1+fee))
                 t=dict(symbol=position["symbol"],net=net,risk=position["risk"],hours=(i-position["index"]+1)/4,why=why,time=position["time"],exit_time=b.t+STEP,score=position["score"])
@@ -280,6 +283,10 @@ def backtest(end=END):
             print("TECH_RESULT "+json.dumps(dict(mode=mode,period=i+1,from_utc=dt.datetime.fromtimestamp(l/1000,dt.timezone.utc).isoformat(),to_utc=dt.datetime.fromtimestamp(r/1000,dt.timezone.utc).isoformat(),**statistics(trades,(r-l)//DAY))),flush=True)
         trades,_,_=simulate(data,ff,start,end,mode)
         print("TECH_ANNUAL "+json.dumps(dict(mode=mode,**statistics(trades,365))),flush=True)
+        if mode=="old":
+            for label,kwargs in [("old_72h",dict(maxbars=288)),("old_adaptive_week",dict(maxbars=288,allow_week=True))]:
+                extended,_,_=simulate(data,ff,start,end,"old",**kwargs)
+                print("TECH_DURATION "+json.dumps(dict(mode=label,**statistics(extended,365))),flush=True)
         if mode in ("old","old_guard","v2"):
             trades,_,_=simulate(data,ff,start,END,mode,fee=.002,slip=.001)
             print("TECH_STRESS "+json.dumps(dict(mode=mode,**statistics(trades,365))),flush=True)
