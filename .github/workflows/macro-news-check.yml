@@ -1,0 +1,26 @@
+name: Macro news dry-run tests
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/macro-news-check.yml'
+      - 'app.py'
+      - 'market_data.py'
+      - 'market_news.py'
+      - 'test_market_news.py'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install requests
+      - name: Deterministic isolated tests
+        run: python -m unittest -v test_market_news
+      - name: Live current report preview, no Telegram credentials and no send
+        run: python -u app.py --preview
