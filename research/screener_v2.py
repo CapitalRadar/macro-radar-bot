@@ -95,7 +95,7 @@ def get_asset(a,end,cap):
     if book["spread_pct"]>.2:reasons.append("spread > 0.2%")
     if min(book["bid_depth_0_5pct_usdt"],book["ask_depth_0_5pct_usdt"])<30000:reasons.append("visible depth < $30k")
     if abs(t["change_24h_pct"])>25:reasons.append("extreme 24h movement")
-    if reasons and a not in ("BTC","ETH"):
+    if reasons and a not in v.CORE:
         return dict(asset=a,symbol=s,ticker=t,book=book,cap=cap,reasons=reasons),None,None
     begin=end-35*v.DAY
     bars=v.load(s,"15m",begin,end)
@@ -162,10 +162,10 @@ def main():
             c=v.candidate(s,f,btc,len(b)-1,"structure_only")
             row["candidate"]=c
             row["hyperliquid"]=hyp.get(a)
-            if c:
+            if c or a in ("BTC","ETH"):
                 row["large_trades"]=safe(s+" tape",large_trades,s)
                 row["derivatives"]=futures(s,end)
-                if c["score"]>=80 and not row["reasons"] and phase=="bullish 4H":
+                if c and c["score"]>=80 and not row["reasons"] and phase=="bullish 4H":
                     row["preview"]=fmt(row,phase)
         # no live recommendations: diagnostic only
         print("SCREEN "+json.dumps(row,ensure_ascii=False),flush=True)
