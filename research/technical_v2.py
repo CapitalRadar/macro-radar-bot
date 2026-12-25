@@ -270,15 +270,15 @@ def load_window(start,end,assets):
     with cf.ThreadPoolExecutor(max_workers=4) as p:rows=list(p.map(one,assets))
     return {s:b for s,b,f in rows},{s:f for s,b,f in rows}
 
-def backtest():
+def backtest(end=END):
     # fixed contiguous 12-month study; recent six common listing assets, not survivor-free
-    start=END-365*DAY;data,ff=load_window(start-35*DAY,END,CORE)
-    cuts=[start,start+91*DAY,start+182*DAY,start+273*DAY,END]
+    start=end-365*DAY;data,ff=load_window(start-35*DAY,end,CORE)
+    cuts=[start,start+91*DAY,start+182*DAY,start+273*DAY,end]
     for mode in ("old","old_guard","v2","v2_90","structure_only"):
         for i,(l,r) in enumerate(zip(cuts,cuts[1:])):
             trades,_,_=simulate(data,ff,l,r,mode)
             print("TECH_RESULT "+json.dumps(dict(mode=mode,period=i+1,from_utc=dt.datetime.fromtimestamp(l/1000,dt.timezone.utc).isoformat(),to_utc=dt.datetime.fromtimestamp(r/1000,dt.timezone.utc).isoformat(),**statistics(trades,(r-l)//DAY))),flush=True)
-        trades,_,_=simulate(data,ff,start,END,mode)
+        trades,_,_=simulate(data,ff,start,end,mode)
         print("TECH_ANNUAL "+json.dumps(dict(mode=mode,**statistics(trades,365))),flush=True)
         if mode in ("old","old_guard","v2"):
             trades,_,_=simulate(data,ff,start,END,mode,fee=.002,slip=.001)
@@ -296,6 +296,6 @@ def self_test():
     old.self_test();print("TECH_SELF_TEST passed",flush=True)
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--backtest",action="store_true");args=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--backtest",action="store_true");p.add_argument("--prior-year",action="store_true");args=p.parse_args()
     self_test()
-    if args.backtest:backtest()
+    if args.backtest:backtest(END-365*DAY if args.prior_year else END)
