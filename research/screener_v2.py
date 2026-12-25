@@ -1,6 +1,8 @@
 """Read-only expanded screener; outputs public-data snapshots and virtual journal."""
 import concurrent.futures as cf, datetime as dt, json, math, statistics as st, time, urllib.parse, urllib.request
 from pathlib import Path
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import technical_v2 as v
 from spot_context import depth
 
@@ -209,6 +211,12 @@ def fmt(row,btc):
         "Горизонт: до 48 часов, контроль на закрытии 15m",f"BTC: {btc}",f"Причина: {'ретест' if c['kind']=='retest' else 'пробой'}; тренд 1H/4H, подтверждение объёмом.",
         "Риски: зазор цены, неизвестные разблокировки, комиссии, ограничения данных. Ликвидность снимка не гарантирует исполнение."])
 
+def macro_snapshot():
+    from market_data import snapshot
+    d=snapshot()
+    # Existing verified macro providers, no fabricated historical inputs.
+    return json.loads(json.dumps(d,default=lambda x:x.isoformat()))
+
 def main():
     end=int(time.time()*1000)//v.STEP*v.STEP
     if end>START+30*v.DAY+v.DAY:
@@ -233,7 +241,8 @@ def main():
         phase="bullish 4H" if x.trend(bx) and y.trend(ey) else "mixed/bearish 4H"
         if data["BTCUSDT"][-1].c/data["BTCUSDT"][-5].c-1<-.018:phase="BTC rapid drop"
     bp=safe("BP reserve",backpack_reserve,cap.get(IDS["BP"]))
-    print("MARKET_CONTEXT "+json.dumps(dict(as_of=end,phase=phase,global_market=glob,fear_greed=fg,hyperliquid=hyp,
+    macro=safe("macro",macro_snapshot)
+    print("MARKET_CONTEXT "+json.dumps(dict(as_of=end,phase=phase,global_market=glob,macro=macro,fear_greed=fg,hyperliquid=hyp,
           bp=bp,macro_calendar=calendar,liquidations=None)),flush=True)
     for a,row in rows.items():
         s=a+"USDT";b=data.get(s)
@@ -268,7 +277,7 @@ def main():
         print("V2_PAPER "+json.dumps(stats),flush=True)
     else:print("V2_PAPER waiting or incomplete core coverage",flush=True)
     Path("research-output").mkdir(exist_ok=True)
-    out=dict(as_of=end,phase=phase,market=glob,fear_greed=fg,calendar=calendar,hyperliquid=hyp,bp=bp,rank=[r["asset"] for r in eligible],screen=rows,stats=stats,journal=journal)
+    out=dict(as_of=end,phase=phase,market=glob,fear_greed=fg,calendar=calendar,macro=macro,hyperliquid=hyp,bp=bp,rank=[r["asset"] for r in eligible],screen=rows,stats=stats,journal=journal)
     Path("research-output/snapshot.json").write_text(json.dumps(out,ensure_ascii=False,indent=2),encoding="utf-8")
     print("SCAN_OK",len(rows),sum(bool(r.get("technical")) for r in rows.values()),"full technical snapshots",flush=True)
 if __name__=="__main__":main()
