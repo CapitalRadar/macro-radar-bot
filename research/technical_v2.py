@@ -233,7 +233,12 @@ def simulate(data,ff,start,end,variant,maxbars=192,fee=.001,slip=.0005,force_end
         if not position and b.t+STEP<end and counts[old.local_day(b.t+STEP)]<2:
             cs=[]
             for sym,bars in data.items():
-                c=old.candidate(bars,i,ones[sym],fours[sym],market,"breakout",stats) if variant=="old" else candidate(sym,ff[sym],btc,i,variant)
+                c=old.candidate(bars,i,ones[sym],fours[sym],market,"breakout",stats) if variant in ("old","old_guard") else candidate(sym,ff[sym],btc,i,variant)
+                if c and variant=="old_guard":
+                    cb=timeline[i].c
+                    # fixed defensive regime: BTC momentum veto + majority 4H breadth.
+                    if i<16 or cb/timeline[i-4].c-1<-.018 or cb/timeline[i-16].c-1<-.035 or sum(g[240].trend(g[240].ix(b.t+STEP)) for g in ff.values())<math.ceil(len(ff)*.6):
+                        c=None
                 if c:cs.append((c["score"],sym,c))
             if cs:
                 _,sym,c=max(cs,key=lambda x:(x[0],x[1]));pending=(sym,c)
@@ -251,11 +256,13 @@ def backtest():
     # fixed contiguous 12-month study; recent six common listing assets, not survivor-free
     start=END-365*DAY;data,ff=load_window(start-35*DAY,END,CORE)
     cuts=[start,start+91*DAY,start+182*DAY,start+273*DAY,END]
-    for mode in ("old","v2","v2_90","structure_only"):
+    for mode in ("old","old_guard","v2","v2_90","structure_only"):
         for i,(l,r) in enumerate(zip(cuts,cuts[1:])):
             trades,_,_=simulate(data,ff,l,r,mode)
             print("TECH_RESULT "+json.dumps(dict(mode=mode,period=i+1,from_utc=dt.datetime.fromtimestamp(l/1000,dt.timezone.utc).isoformat(),to_utc=dt.datetime.fromtimestamp(r/1000,dt.timezone.utc).isoformat(),**statistics(trades,(r-l)//DAY))),flush=True)
-        if mode in ("old","v2"):
+        trades,_,_=simulate(data,ff,start,END,mode)
+        print("TECH_ANNUAL "+json.dumps(dict(mode=mode,**statistics(trades,365))),flush=True)
+        if mode in ("old","old_guard","v2"):
             trades,_,_=simulate(data,ff,start,END,mode,fee=.002,slip=.001)
             print("TECH_STRESS "+json.dumps(dict(mode=mode,**statistics(trades,365))),flush=True)
 
