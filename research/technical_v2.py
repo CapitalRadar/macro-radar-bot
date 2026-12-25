@@ -221,7 +221,8 @@ def statistics(trades,days):
     return dict(trades=len(trades),days=days,win_pct=100*len(win)/len(trades),profit_factor=sum(win)/sum(loss) if loss else None,
                 avg_net_pct=100*st.mean(nets),avg_win_pct=100*st.mean(win) if win else None,avg_loss_pct=-100*st.mean(loss) if loss else None,
                 max_drawdown_pct=100*dd,total_equity_pct=100*(eq-1),max_loss_streak=worst,avg_hours=st.mean(t["hours"] for t in trades),
-                by_symbol={s:{"n":len(q),"avg":100*st.mean(t["net"] for t in q)} for s in set(t["symbol"] for t in trades) if (q:=[t for t in trades if t["symbol"]==s])})
+                by_symbol={s:{"n":len(q),"avg":100*st.mean(t["net"] for t in q)} for s in set(t["symbol"] for t in trades) if (q:=[t for t in trades if t["symbol"]==s])},
+                by_regime={s:{"n":len(q),"avg":100*st.mean(t["net"] for t in q)} for s in ("up","down","sideways") if (q:=[t for t in trades if t.get("regime")==s])})
 
 def simulate(data,ff,start,end,variant,maxbars=192,fee=.001,slip=.0005,force_end=True,allow_week=False):
     btc=ff["BTCUSDT"];market=old.Trend(data["BTCUSDT"],16)
@@ -235,7 +236,9 @@ def simulate(data,ff,start,end,variant,maxbars=192,fee=.001,slip=.0005,force_end
             sym,c=pending;entry=data[sym][i].o*(1+slip);stop,target=c["stop"],c["target"]
             risk=(entry-stop)/entry
             if counts[day]<2 and abs(entry/c["reference"]-1)<=.0025 and stop<entry<target and ((target-entry)/entry-2*(fee+slip))/(risk+2*(fee+slip))>=1.5:
-                position=dict(symbol=sym,entry=entry,stop=stop,target=target,index=i,time=b.t,risk=risk,score=c.get("score"))
+                daily=btc[1440];di=daily.ix(b.t);change=daily.b[di].c/daily.b[di-20].c-1 if di>=20 else None
+                regime="unknown" if change is None else "up" if change>.1 else "down" if change<-.1 else "sideways"
+                position=dict(symbol=sym,entry=entry,stop=stop,target=target,index=i,time=b.t,risk=risk,score=c.get("score"),regime=regime)
                 counts[day]+=1;journal.append(dict(event="VIRTUAL_ENTRY",symbol=sym,time=b.t,entry=entry,stop=stop,target=target,score=c.get("score")))
             pending=None
         if position:
@@ -249,7 +252,7 @@ def simulate(data,ff,start,end,variant,maxbars=192,fee=.001,slip=.0005,force_end
                 if not extend or (force_end and b.t+STEP>=end):price=x.c;why="timeout"
             if why:
                 net=(price*(1-slip)*(1-fee)-position["entry"]*(1+fee))/(position["entry"]*(1+fee))
-                t=dict(symbol=position["symbol"],net=net,risk=position["risk"],hours=(i-position["index"]+1)/4,why=why,time=position["time"],exit_time=b.t+STEP,score=position["score"])
+                t=dict(symbol=position["symbol"],net=net,risk=position["risk"],hours=(i-position["index"]+1)/4,why=why,time=position["time"],exit_time=b.t+STEP,score=position["score"],regime=position["regime"])
                 trades.append(t);journal.append(dict(event="VIRTUAL_EXIT",**t));position=None
         if not position and b.t+STEP<end and counts[old.local_day(b.t+STEP)]<2:
             cs=[]
