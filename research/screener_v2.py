@@ -179,9 +179,9 @@ def get_asset(a,end,cap):
     if abs(t["change_24h_pct"])>25:reasons.append("extreme 24h movement")
     if reasons and a not in v.CORE:
         return dict(asset=a,symbol=s,ticker=t,book=book,cap=cap,reasons=reasons),None,None
-    begin=end-35*v.DAY
+    begin=START-35*v.DAY if a in v.CORE else end-35*v.DAY
     bars=v.load(s,"15m",begin,end)
-    daily=v.load(s,"1d",(end//v.DAY-300)*v.DAY,end//v.DAY*v.DAY,allow_late=True)
+    daily=v.load(s,"1d",(begin//v.DAY-300)*v.DAY,end//v.DAY*v.DAY,allow_late=True)
     f=v.features(bars,daily)
     five_end=int(time.time()*1000)//300000*300000
     five=v.load(s,"5m",five_end-300*300000,five_end)
@@ -271,9 +271,12 @@ def main():
     paper_fs={s:f for s,f in fs.items() if s in paper_data}
     journal=[];stats=None
     if end<=START+30*v.DAY and end>START and set(paper_data)=={a+"USDT" for a in v.CORE} and data["BTCUSDT"][0].t<=START:
-        trades,journal,pos=v.simulate(paper_data,paper_fs,START,end,"v2",force_end=False)
-        stats=dict(total=v.statistics(trades,(end-START)/v.DAY),day=v.statistics([t for t in trades if t["exit_time"]>=end-v.DAY],1),
-                   week=v.statistics([t for t in trades if t["exit_time"]>=end-7*v.DAY],7),open_position=pos)
+        journal={};stats={}
+        for mode in ("old","old_guard","v2"):
+            trades,events,pos=v.simulate(paper_data,paper_fs,START,end,mode,force_end=False)
+            journal[mode]=events
+            stats[mode]=dict(total=v.statistics(trades,(end-START)/v.DAY),day=v.statistics([t for t in trades if t["exit_time"]>=end-v.DAY],1),
+                     week=v.statistics([t for t in trades if t["exit_time"]>=end-7*v.DAY],7),open_position=pos)
         print("V2_PAPER "+json.dumps(stats),flush=True)
     else:print("V2_PAPER waiting or incomplete core coverage",flush=True)
     Path("research-output").mkdir(exist_ok=True)
