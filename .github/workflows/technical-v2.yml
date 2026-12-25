@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -u research/technical_v2.py --backtest
+      - run: python -u research/technical_v2.py --backtest --prior-year
   scanner:
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -26,7 +26,9 @@ jobs:
         with:
           python-version: '3.11'
       - run: |
-          python -m py_compile research/technical_v2.py research/screener_v2.py
+          python -m py_compile research/technical_v2.py research/screener_v2.py research/paper_lifecycle.py research/paper_report.py
+          python -u research/paper_lifecycle.py
+          python -u research/paper_report.py
           python -u research/screener_v2.py
       - uses: actions/upload-artifact@v4
         with:
