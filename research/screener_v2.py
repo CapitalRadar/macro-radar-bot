@@ -273,8 +273,8 @@ def main():
     if end<=START+30*v.DAY and end>START and set(paper_data)=={a+"USDT" for a in v.CORE} and data["BTCUSDT"][0].t<=START:
         journal={};stats={}
         for mode in ("old","old_guard","v2"):
-            trades,events,pos=v.simulate(paper_data,paper_fs,START,end,mode,force_end=False)
-            journal[mode]=events
+            trades,journal_events,pos=v.simulate(paper_data,paper_fs,START,end,mode,force_end=False)
+            journal[mode]=journal_events
             stats[mode]=dict(total=v.statistics(trades,(end-START)/v.DAY),day=v.statistics([t for t in trades if t["exit_time"]>=end-v.DAY],1),
                      week=v.statistics([t for t in trades if t["exit_time"]>=end-7*v.DAY],7),open_position=pos)
         print("V2_PAPER "+json.dumps(stats),flush=True)
