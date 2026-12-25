@@ -68,6 +68,43 @@ def futures(s,end):
         return dict(delta_quote=2*buy-q,buy_share_pct=100*buy/q)
     return dict(source="Binance USDT-M",oi_change_4h_pct=safe(s+" OI",oi),long_short_accounts=safe(s+" ratio",ratio),
                 futures_flow_1h=safe(s+" futures delta",cvd),liquidations=None)
+def bitget_context(s,end):
+    root="https://api.bitget.com/api/v3/market/"
+    def get(path,params):
+        obj=req(root+path,params)
+        if obj.get("code")!="00000":raise ValueError("Bitget response")
+        recent_ms(obj["requestTime"],.25)
+        return obj["data"]
+    def oi():
+        rows=sorted(get("open-interest-history",dict(symbol=s,period="1h"))["list"],key=lambda x:int(x["timestamp"]))
+        rows=[x for x in rows if x["symbol"]==s and int(x["timestamp"])<=end]
+        recent_ms(rows[-1]["timestamp"],3)
+        if len(rows)<5 or int(rows[-1]["timestamp"])-int(rows[-5]["timestamp"])!=4*3600000:raise ValueError("OI coverage")
+        return 100*(num(rows[-1]["openInterest"])/num(rows[-5]["openInterest"])-1)
+    def ratio():
+        rows=sorted(get("futures-account-long-short",dict(symbol=s,period="1h")),key=lambda x:int(x["ts"]))
+        rows=[x for x in rows if int(x["ts"])<=end];recent_ms(rows[-1]["ts"],3)
+        return num(rows[-1]["longShortAccountRatio"])
+    def flow():
+        rows=sorted(get("futures-active-buy-sell",dict(symbol=s,period="1h")),key=lambda x:int(x["ts"]))
+        # Timestamp convention is not documented as close; select definitely elapsed hour.
+        rows=[x for x in rows if int(x["ts"])+3600000<=end];x=rows[-1];recent_ms(x["ts"],3)
+        buy,sell=num(x["buyVolume"]),num(x["sellVolume"])
+        if buy<0 or sell<0 or buy+sell<=0:raise ValueError("flow")
+        return dict(buy_share_pct=100*buy/(buy+sell),delta_reported_units=buy-sell,as_of=x["ts"])
+    def liq():
+        x=get("liquidations",dict(category="USDT-FUTURES",symbol=s,limit=100))
+        rows=x["list"];cut=end-3600000
+        recent=[r for r in rows if r["symbol"]==s and cut<=int(r["ts"])<end]
+        # The exchange documents amount, not universal dollar units. Count observations only.
+        return dict(long_count=sum(r["side"]=="buy" for r in recent),short_count=sum(r["side"]=="sell" for r in recent),
+                    sample_count=len(rows),potentially_truncated=len(rows)==100 and min(int(r["ts"]) for r in rows)>cut,scope="Bitget reported records only; delays possible")
+    result=dict(source="Bitget USDT futures",oi_change_4h_pct=safe(s+" Bitget OI",oi));time.sleep(1.05)
+    result["long_short_accounts"]=safe(s+" Bitget ratio",ratio);time.sleep(1.05)
+    result["futures_flow_1h"]=safe(s+" Bitget flow",flow);time.sleep(1.05)
+    result["liquidations"]=safe(s+" Bitget liquidations",liq)
+    return result
+
 def large_trades(symbol):
     # latest aggregate trades only; not full-hour tape
     rows=req(API+"aggTrades",dict(symbol=symbol,limit=500))
@@ -164,7 +201,9 @@ def main():
             row["hyperliquid"]=hyp.get(a)
             if c or a in ("BTC","ETH"):
                 row["large_trades"]=safe(s+" tape",large_trades,s)
-                row["derivatives"]=futures(s,end)
+                row["derivatives"]=bitget_context(s,end)
+                if row["derivatives"].get("futures_flow_1h") and row["spot_buy_share_pct"] is not None:
+                    row["spot_minus_futures_buy_share_pp"]=row["spot_buy_share_pct"]-row["derivatives"]["futures_flow_1h"]["buy_share_pct"]
                 if c and c["score"]>=80 and not row["reasons"] and phase=="bullish 4H":
                     row["preview"]=fmt(row,phase)
         # no live recommendations: diagnostic only
