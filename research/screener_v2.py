@@ -122,7 +122,8 @@ def bitget_context(s,end):
         rows=[x for x in rows if int(x["ts"])+3600000<=end];x=rows[-1];recent_ms(x["ts"],3)
         buy,sell=num(x["buyVolume"]),num(x["sellVolume"])
         if buy<0 or sell<0 or buy+sell<=0:raise ValueError("flow")
-        return dict(buy_share_pct=100*buy/(buy+sell),delta_reported_units=buy-sell,as_of=x["ts"])
+        last=rows[-24:];complete=len(last)==24 and all(int(y["ts"])-int(z["ts"])==3600000 for z,y in zip(last,last[1:]))
+        return dict(buy_share_pct=100*buy/(buy+sell),delta_reported_units=buy-sell,cvd_24h_reported_units=sum(num(y["buyVolume"])-num(y["sellVolume"]) for y in last) if complete else None,as_of=x["ts"])
     def liq():
         x=get("liquidations",dict(category="USDT-FUTURES",symbol=s,limit=100))
         rows=x["list"];cut=end-3600000
@@ -181,7 +182,7 @@ def get_asset(a,end,cap):
     if abs(bars[-1].c/bars[-5].c-1)>.10:reasons.append("extreme 1h movement")
     return dict(asset=a,symbol=s,ticker=t,book=book,cap=cap,reasons=reasons,atr_daily_pct=atr_pct,
                 technical=context,session_vwap=v.vwap(day),profile_proxy_24h=dict(poc=poc,val=val,vah=vah,method="5m volume at mean execution price"),
-                spot_delta_1h_usdt=2*buy-vol,spot_buy_share_pct=100*buy/vol if vol else None,
+                spot_delta_1h_usdt=2*buy-vol,spot_cvd_24h_usdt=sum(2*x.buy-x.q for x in bars[-96:]),spot_buy_share_pct=100*buy/vol if vol else None,
                 book_imbalance=(book["bid_depth_0_5pct_usdt"]-book["ask_depth_0_5pct_usdt"])/(book["bid_depth_0_5pct_usdt"]+book["ask_depth_0_5pct_usdt"]) if book["bid_depth_0_5pct_usdt"]+book["ask_depth_0_5pct_usdt"]>0 else None,
                 unlock_calendar=None),bars,f
 
@@ -234,7 +235,7 @@ def main():
                 row["large_trades"]=safe(s+" tape",large_trades,s)
                 row["derivatives"]=bitget_context(s,end)
                 if row["derivatives"].get("futures_flow_1h") and row["spot_buy_share_pct"] is not None:
-                    row["spot_minus_futures_buy_share_pp"]=row["spot_buy_share_pct"]-row["derivatives"]["futures_flow_1h"]["buy_share_pct"]
+                    row["spot_futures_comparison"]="different venue and possibly different window; no synchronized divergence claim"
                 if c and c["score"]>=80 and not row["reasons"] and phase=="bullish 4H" and calendar and not calendar["near_event"]:
                     row["preview"]=fmt(row,phase)
         # no live recommendations: diagnostic only
