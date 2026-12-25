@@ -150,6 +150,17 @@ def large_trades(symbol):
             if x["m"]:sell+=val
             else:buy+=val
     return dict(sample=len(rows),start_ms=rows[0]["T"],end_ms=rows[-1]["T"],threshold_usdt=50000,n=n,buy_usdt=buy,sell_usdt=sell)
+def backpack_reserve(cap):
+    root="https://api.mexc.com/api/v3/"
+    t=req(root+"ticker/24hr",dict(symbol="BPUSDT"));recent_ms(t["closeTime"],.5)
+    if t["symbol"]!="BPUSDT":raise ValueError("wrong market")
+    d=req(root+"depth",dict(symbol="BPUSDT",limit=500))
+    bids=[tuple(map(num,x)) for x in d["bids"]];asks=[tuple(map(num,x)) for x in d["asks"]]
+    if not bids or not asks or not 0<bids[0][0]<asks[0][0]:raise ValueError("invalid book")
+    mid=(bids[0][0]+asks[0][0])/2
+    return dict(asset="BP",name="Backpack",venue="MEXC BP/USDT",cap=cap,price=num(t["lastPrice"]),volume_24h_usdt=num(t["quoteVolume"]),
+                spread_pct=100*(asks[0][0]-bids[0][0])/mid,bid_depth_0_5pct_usdt=sum(p*q for p,q in bids if p>=mid*.995),
+                ask_depth_0_5pct_usdt=sum(p*q for p,q in asks if p<=mid*1.005),status="reserve, no validated same-venue strategy")
 def ticker(s):
     x=req(API+"ticker/24hr",dict(symbol=s));recent_ms(x["closeTime"],.5)
     if x["symbol"]!=s:raise ValueError("wrong symbol")
@@ -219,8 +230,9 @@ def main():
         bx=x.ix(end);ey=y.ix(end)
         phase="bullish 4H" if x.trend(bx) and y.trend(ey) else "mixed/bearish 4H"
         if data["BTCUSDT"][-1].c/data["BTCUSDT"][-5].c-1<-.018:phase="BTC rapid drop"
+    bp=safe("BP reserve",backpack_reserve,cap.get(IDS["BP"]))
     print("MARKET_CONTEXT "+json.dumps(dict(as_of=end,phase=phase,global_market=glob,fear_greed=fg,hyperliquid=hyp,
-          bp="Backpack reserve (ticker and cap not sufficient to validate venue liquidity)",macro_calendar=calendar,liquidations=None)),flush=True)
+          bp=bp,macro_calendar=calendar,liquidations=None)),flush=True)
     for a,row in rows.items():
         s=a+"USDT";b=data.get(s)
         if b and btc and eth:
@@ -252,7 +264,7 @@ def main():
         print("V2_PAPER "+json.dumps(stats),flush=True)
     else:print("V2_PAPER waiting or incomplete core coverage",flush=True)
     Path("research-output").mkdir(exist_ok=True)
-    out=dict(as_of=end,phase=phase,market=glob,fear_greed=fg,calendar=calendar,hyperliquid=hyp,screen=rows,stats=stats,journal=journal)
+    out=dict(as_of=end,phase=phase,market=glob,fear_greed=fg,calendar=calendar,hyperliquid=hyp,bp=bp,screen=rows,stats=stats,journal=journal)
     Path("research-output/snapshot.json").write_text(json.dumps(out,ensure_ascii=False,indent=2),encoding="utf-8")
     print("SCAN_OK",len(rows),sum(bool(r.get("technical")) for r in rows.values()),"full technical snapshots",flush=True)
 if __name__=="__main__":main()
