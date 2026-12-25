@@ -23,4 +23,4 @@ jobs:
       - name: Validate closed candles and public derivative context
         run: |
           python -m py_compile research/spot_backtest.py
-          python research/spot_backtest.py --paper
+          python -u research/spot_backtest.py --paper
