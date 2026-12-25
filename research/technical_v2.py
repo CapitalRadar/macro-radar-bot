@@ -131,9 +131,27 @@ class Features:
             a,z=hs[-2:];ra,rz=self.rsi[a],self.rsi[z]
             if ra is not None and rz is not None and self.b[z].h>self.b[a].h and rz<ra:div="BEAR" if div is None else "MIXED"
         anchor=ls[-1] if ls else None
+        recent=self.b[max(0,i-20):i]
+        med=st.median(x.q for x in recent) if recent else 0
+        # Diagnostic proxies, not proof of institutional buying/selling.
+        block=None
+        for j in range(i,max(0,i-48),-1):
+            if self.structure[j] in ("BOS_UP","CHoCH_UP","BOS_DOWN","CHoCH_DOWN"):
+                up=self.structure[j].endswith("UP")
+                for k in range(j-1,max(-1,j-9),-1):
+                    x=self.b[k]
+                    if (up and x.c<x.o) or (not up and x.c>x.o):
+                        valid=all(y.c>=x.l for y in self.b[j:i+1]) if up else all(y.c<=x.h for y in self.b[j:i+1])
+                        if valid:block=dict(direction="UP" if up else "DOWN",low=x.l,high=x.h,origin=x.t)
+                        break
+                break
+        range_pct=100*(max(x.h for x in recent)-min(x.l for x in recent))/b.c if recent else None
+        flow_bias="unclassified"
+        if range_pct is not None and self.atr[i] and range_pct<100*self.atr[i]/b.c*4:
+            flow_bias="compressed range with positive OBV" if self.obv[i]>self.obv[max(0,i-20)] else "compressed range with negative OBV"
         return dict(close=b.c,ema={str(n):self.e[n][i] if i>=n-1 else None for n in self.e},rsi=self.rsi[i],divergence=div,
                     macd_hist=self.macd[i]-self.macds[i],atr=self.atr[i],adx=self.adx[i],obv_delta=self.obv[i]-self.obv[max(0,i-10)],
-                    structure=self.structure[i],sweep=self.sweep[i],fvg=self.fvg[i],
+                    structure=self.structure[i],sweep=self.sweep[i],fvg=self.fvg[i],order_block_proxy=block,range_flow_proxy=flow_bias,relative_volume=b.q/med if med else None,
                     support=self.b[ls[-1]].l if ls else None,resistance=self.b[hs[-1]].h if hs else None,
                     anchored_vwap=vwap(self.b[anchor:i+1]) if anchor is not None else None)
 
