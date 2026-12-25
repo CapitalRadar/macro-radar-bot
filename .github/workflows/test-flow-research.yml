@@ -1,0 +1,18 @@
+name: Compare spot order-flow research
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/test-flow-research.yml']
+permissions:
+  contents: read
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+      - name: Compare fixed alternative setups, no Telegram or orders
+        run: python -u research/spot_flow_experiment.py
