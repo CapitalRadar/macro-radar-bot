@@ -39,6 +39,37 @@ def global_context():
                 total2_usd=total*(1-num(p["btc"])/100),total3_usd=total*(1-(num(p["btc"])+num(p["eth"]))/100),
                 # global estimates, not exact TradingView index
                 total_market_cap_usd=total,as_of=d["updated_at"])
+def events():
+    from zoneinfo import ZoneInfo
+    east=ZoneInfo("America/New_York");now=dt.datetime.now(dt.timezone.utc)
+    # Official published dates checked 25 Dec 2026; expires with paper test.
+    # BLS calendar is attempted first, fixed documented dates only as fallback.
+    import re
+    upcoming=[];source="BLS calendar"
+    try:
+        url="https://www.bls.gov/schedule/news_release/bls.ics"
+        with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0"}),timeout=15) as r:raw=r.read().decode("utf-8-sig")
+        raw=re.sub(r"\r?\n[ \t]","",raw)
+        if "BEGIN:VCALENDAR" not in raw:raise ValueError("not calendar")
+        for block in raw.split("BEGIN:VEVENT")[1:]:
+            title=re.search(r"(?m)^SUMMARY[^:]*:(.*)",block)
+            t=re.search(r"(?m)^DTSTART([^:]*):(\d{8}T\d{6}Z?)",block)
+            if not title or not t:continue
+            label=title.group(1).lower()
+            name="CPI" if "consumer price index" in label else "NFP" if "employment situation" in label else None
+            if not name:continue
+            rawdate=t.group(2);when=dt.datetime.strptime(rawdate.rstrip("Z"),"%Y%m%dT%H%M%S")
+            when=when.replace(tzinfo=dt.timezone.utc if rawdate.endswith("Z") else east).astimezone(dt.timezone.utc)
+            if now-dt.timedelta(hours=1)<=when<=now+dt.timedelta(days=45):upcoming.append((name,when))
+        if not upcoming:raise ValueError("no relevant events")
+    except Exception:
+        source="BLS official schedule as checked 2026-12-25 (not live)"
+        if now.date()<=dt.date(2027,1,24):
+            upcoming=[("NFP",dt.datetime(2027,1,8,8,30,tzinfo=east).astimezone(dt.timezone.utc)),("CPI",dt.datetime(2027,1,13,8,30,tzinfo=east).astimezone(dt.timezone.utc))]
+    fomc=dt.datetime(2027,1,27,14,tzinfo=east).astimezone(dt.timezone.utc)
+    if now.date()<=dt.date(2027,1,24):upcoming.append(("FOMC",fomc))
+    return dict(source=source,fomc_source="Federal Reserve revised meeting calendar 2026-11-12",events=[dict(name=n,utc=t.isoformat()) for n,t in sorted(upcoming,key=lambda x:x[1]) if t>=now-dt.timedelta(hours=1)],
+                near_event=any(abs((t-now).total_seconds())<=3600 for n,t in upcoming))
 def fear():
     x=req("https://api.alternative.me/fng/",dict(limit=1))["data"][0];recent_ms(int(x["timestamp"])*1000,48)
     return dict(value=int(x["value"]),source="Alternative.me",as_of=x["timestamp"])
@@ -169,7 +200,7 @@ def fmt(row,btc):
 def main():
     end=int(time.time()*1000)//v.STEP*v.STEP
     cap=safe("market caps",caps) or {};glob=safe("global market",global_context);fg=safe("Fear & Greed",fear)
-    hyp=safe("Hyperliquid",hyperliquid) or {}
+    hyp=safe("Hyperliquid",hyperliquid) or {};calendar=safe("macro calendar",events)
     # BP = Backpack remains reserve; listing and identity require explicit verification.
     # No automatic substitution if ticker is not listed or identity unknown.
     assets=v.UNIVERSE
@@ -188,7 +219,7 @@ def main():
         phase="bullish 4H" if x.trend(bx) and y.trend(ey) else "mixed/bearish 4H"
         if data["BTCUSDT"][-1].c/data["BTCUSDT"][-5].c-1<-.018:phase="BTC rapid drop"
     print("MARKET_CONTEXT "+json.dumps(dict(as_of=end,phase=phase,global_market=glob,fear_greed=fg,hyperliquid=hyp,
-          bp="Backpack reserve (ticker and cap not sufficient to validate venue liquidity)",macro_calendar=None,liquidations=None)),flush=True)
+          bp="Backpack reserve (ticker and cap not sufficient to validate venue liquidity)",macro_calendar=calendar,liquidations=None)),flush=True)
     for a,row in rows.items():
         s=a+"USDT";b=data.get(s)
         if b and btc and eth:
@@ -204,7 +235,7 @@ def main():
                 row["derivatives"]=bitget_context(s,end)
                 if row["derivatives"].get("futures_flow_1h") and row["spot_buy_share_pct"] is not None:
                     row["spot_minus_futures_buy_share_pp"]=row["spot_buy_share_pct"]-row["derivatives"]["futures_flow_1h"]["buy_share_pct"]
-                if c and c["score"]>=80 and not row["reasons"] and phase=="bullish 4H":
+                if c and c["score"]>=80 and not row["reasons"] and phase=="bullish 4H" and calendar and not calendar["near_event"]:
                     row["preview"]=fmt(row,phase)
         # no live recommendations: diagnostic only
         print("SCREEN "+json.dumps(row,ensure_ascii=False),flush=True)
@@ -220,7 +251,7 @@ def main():
         print("V2_PAPER "+json.dumps(stats),flush=True)
     else:print("V2_PAPER waiting or incomplete core coverage",flush=True)
     Path("research-output").mkdir(exist_ok=True)
-    out=dict(as_of=end,phase=phase,market=glob,fear_greed=fg,hyperliquid=hyp,screen=rows,stats=stats,journal=journal)
+    out=dict(as_of=end,phase=phase,market=glob,fear_greed=fg,calendar=calendar,hyperliquid=hyp,screen=rows,stats=stats,journal=journal)
     Path("research-output/snapshot.json").write_text(json.dumps(out,ensure_ascii=False,indent=2),encoding="utf-8")
     print("SCAN_OK",len(rows),sum(bool(r.get("technical")) for r in rows.values()),"full technical snapshots",flush=True)
 if __name__=="__main__":main()
