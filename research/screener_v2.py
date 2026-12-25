@@ -211,6 +211,8 @@ def fmt(row,btc):
 
 def main():
     end=int(time.time()*1000)//v.STEP*v.STEP
+    if end>START+30*v.DAY+v.DAY:
+        print("SCAN_WINDOW_ENDED");return
     cap=safe("market caps",caps) or {};glob=safe("global market",global_context);fg=safe("Fear & Greed",fear)
     hyp=safe("Hyperliquid",hyperliquid) or {};calendar=safe("macro calendar",events)
     # BP = Backpack remains reserve; listing and identity require explicit verification.
@@ -252,6 +254,8 @@ def main():
                     row["preview"]=fmt(row,phase)
         # no live recommendations: diagnostic only
         print("SCREEN "+json.dumps(row,ensure_ascii=False),flush=True)
+    eligible=sorted((r for r in rows.values() if not r["reasons"] and "technical" in r),key=lambda r:(r.get("relative_vs_btc_4h_pct",0),r["ticker"]["volume_24h_usdt"]),reverse=True)
+    print("SCREEN_RANK "+json.dumps([r["asset"] for r in eligible]),flush=True)
     if "BTCUSDT" not in data or "ETHUSDT" not in data:raise RuntimeError("BTC/ETH closed candles unavailable")
     # Replay fixed 30-day future period; unchanged pre-registered core only.
     paper_data={s:b for s,b in data.items() if s[:-4] in v.CORE}
@@ -264,7 +268,7 @@ def main():
         print("V2_PAPER "+json.dumps(stats),flush=True)
     else:print("V2_PAPER waiting or incomplete core coverage",flush=True)
     Path("research-output").mkdir(exist_ok=True)
-    out=dict(as_of=end,phase=phase,market=glob,fear_greed=fg,calendar=calendar,hyperliquid=hyp,bp=bp,screen=rows,stats=stats,journal=journal)
+    out=dict(as_of=end,phase=phase,market=glob,fear_greed=fg,calendar=calendar,hyperliquid=hyp,bp=bp,rank=[r["asset"] for r in eligible],screen=rows,stats=stats,journal=journal)
     Path("research-output/snapshot.json").write_text(json.dumps(out,ensure_ascii=False,indent=2),encoding="utf-8")
     print("SCAN_OK",len(rows),sum(bool(r.get("technical")) for r in rows.values()),"full technical snapshots",flush=True)
 if __name__=="__main__":main()
