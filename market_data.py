@@ -43,6 +43,7 @@ def binance(symbol):
     if d["symbol"] != symbol or num(d["lastPrice"]) <= 0:
         raise ValueError("wrong market")
     return dict(price=num(d["lastPrice"]), change=num(d["priceChangePercent"]),
+                low=num(d["lowPrice"]), high=num(d["highPrice"]),
                 stamp=recent(num(d["closeTime"])/1000, 0.5), source="Binance")
 
 
@@ -171,8 +172,9 @@ def baskets():
 
 
 def snapshot():
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    with ThreadPoolExecutor(max_workers=7) as pool:
         jobs = {"btc":pool.submit(safe,"BTC/USDT",binance,"BTCUSDT"),
+                "eth":pool.submit(safe,"ETH/USDT",binance,"ETHUSDT"),
                 "ethbtc":pool.submit(safe,"ETH/BTC",binance,"ETHBTC"),
                 "dxy":pool.submit(safe,"DXY",dxy),
                 "yields":pool.submit(safe,"облигации",yields),
@@ -188,7 +190,7 @@ def format_report(s):
         if not v:
             return f"{label}: данные недоступны"
         return f"{label}: {v['price']:,.{decimals}f} | {v['change']:+.2f}%\n   {v['source']}, {stamp(v)}"
-    lines = ["💰 <b>Крипторынок (24ч)</b>",quote(s["btc"],"BTC/USDT",0),quote(s["ethbtc"],"ETH/BTC",6)]
+    lines = ["💰 <b>Крипторынок (24ч)</b>",quote(s["btc"],"BTC/USDT",0),quote(s.get("eth"),"ETH/USDT",2),quote(s["ethbtc"],"ETH/BTC",6)]
     dom = s["dominance"]
     lines.append(f"BTC.D: {dom['value']:.2f}% ({dom['source']}, {stamp(dom)})" if dom else "BTC.D: данные недоступны")
     b = s["baskets"]
