@@ -2,7 +2,7 @@ name: Run Macro Bot
 
 on:
   schedule:
-    - cron: "13 1,6,11,16 * * *"  # 06:13, 11:13, 16:13, 21:13 Челябинск (UTC+5)
+    - cron: "13 3,15 * * *"  # 08:13, 20:13 Челябинск (UTC+5)
   workflow_dispatch:  # можно запускать вручную
 
 jobs:
@@ -22,7 +22,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Запускаем бота
-        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.event.schedule == '13 1,6,11,16 * * *' && github.run_attempt == 1) }}
+        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.event.schedule == '13 3,15 * * *' && github.run_attempt == 1) }}
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
