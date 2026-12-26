@@ -1,8 +1,7 @@
 name: Run Macro Bot
 
 on:
-  schedule:
-    - cron: "13 3,15 * * *"  # 08:13, 20:13 Челябинск (UTC+5)
+  # Scheduled reports now run on the user-owned VPS, not GitHub Actions.
   workflow_dispatch:  # можно запускать вручную
 
 jobs:
@@ -22,7 +21,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Запускаем бота
-        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.event.schedule == '13 3,15 * * *' && github.run_attempt == 1) }}
+        if: ${{ github.event_name == 'workflow_dispatch' && github.run_attempt == 1 }}
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
