@@ -1,8 +1,6 @@
 name: Spot V2 forward research and paper reports
 on:
-  schedule:
-    - cron: "7,22,37,52 * * * *"
-    - cron: "20 16 * * *"  # daily paper stats 21:20 Chelyabinsk, weekly included Sundays
+  # The VPS owns continuous scans and scheduled paper reports.
   push:
     branches: [main]
     paths: ['.github/workflows/forward-v2.yml', 'research/technical_v2.py', 'research/screener_v2.py', 'research/paper_lifecycle.py', 'research/paper_report.py']
@@ -10,11 +8,10 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: forward-v2-${{ github.event.schedule == '20 16 * * *' && 'report' || 'scan' }}
+  group: forward-v2-validation
   cancel-in-progress: false
 jobs:
   scan:
-    if: ${{ github.event_name != 'schedule' || github.event.schedule == '7,22,37,52 * * * *' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -34,7 +31,6 @@ jobs:
           path: research-output/snapshot.json
           retention-days: 7
   paper-report:
-    if: ${{ github.event_name != 'schedule' || (github.event.schedule == '20 16 * * *' && github.run_attempt == 1) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -43,11 +39,4 @@ jobs:
         with:
           python-version: '3.11'
       - name: Validate report without messaging on manual or push runs
-        if: ${{ github.event_name != 'schedule' }}
         run: python -u research/paper_report.py
-      - name: Send only daily virtual statistics (never signals or orders)
-        if: ${{ github.event_name == 'schedule' && github.event.schedule == '20 16 * * *' && github.run_attempt == 1 }}
-        env:
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-          CHAT_ID: ${{ secrets.CHAT_ID }}
-        run: python -u research/paper_report.py --send
