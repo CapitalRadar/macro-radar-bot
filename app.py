@@ -9,7 +9,7 @@ from market_news import get_news, build_message
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 CHAT_ID = os.environ.get("CHAT_ID")
 
-SEND_HOURS = [6, 11, 16, 21]  # Челябинск UTC+5
+SEND_HOURS = [8, 20]  # Челябинск UTC+5
 CHELYABINSK_TZ = timezone(timedelta(hours=5))
 
 
