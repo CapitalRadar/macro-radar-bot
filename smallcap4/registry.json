@@ -1,0 +1,257 @@
+{
+  "version": "fundamentals-registry/2026-12-28-v1",
+  "checked_on": "2026-12-28",
+  "projects": {
+    "livepeer": {
+      "symbol": "LPT",
+      "identity_status": "CG_ID_OFFICIAL_DOMAIN_CORROBORATED",
+      "defillama": {
+        "slug": "livepeer",
+        "identity_status": "VERIFIED_GECKO_ID",
+        "scope": "Broadcasters' task fees; fees/revenue distributed to orchestrators/delegators. Holder metric not automatic payout to every LPT holder.",
+        "methodology_url": "https://github.com/DefiLlama/dimension-adapters/blob/master/fees/livepeer",
+        "tvl_status": "NOT_REPORTED_NULL"
+      },
+      "product": {
+        "status": "DOCUMENTED_PRODUCT",
+        "description": "Video processing infrastructure; broadcaster tasks paid, orchestrators earn ETH fees and LPT inflation.",
+        "source": "https://docs.livepeer.org/network",
+        "value_capture": {
+          "status": "DOCUMENTED_MECHANISM_NOT_QUANTIFIED",
+          "description": "LPT staking secures orchestration; ETH task fees and LPT emissions remunerate participation. Product revenue does not automatically flow to passive token holders.",
+          "source": "https://docs.livepeer.org/network"
+        }
+      },
+      "repos": [
+        {
+          "name": "livepeer/protocol",
+          "status": "OFFICIAL_DOC_LINK",
+          "scope": "protocol/contracts",
+          "source": "https://docs.livepeer.org/network/reference/contracts"
+        },
+        {
+          "name": "livepeer/arbitrum-lpt-bridge",
+          "status": "OFFICIAL_DOC_LINK_SUPPLEMENTARY",
+          "scope": "bridge; supplementary not aggregate",
+          "source": "https://docs.livepeer.org/network/reference/contracts"
+        }
+      ]
+    },
+    "iexec-rlc": {
+      "symbol": "RLC",
+      "identity_status": "CG_ID_OFFICIAL_DOMAIN_CORROBORATED",
+      "defillama": {
+        "slug": null,
+        "identity_status": "UNKNOWN_NO_VERIFIED_MATCH"
+      },
+      "product": {
+        "status": "DOCUMENTED_PRODUCT",
+        "description": "Confidential/distributed computing tasks paid through task protocol.",
+        "source": "https://docs.iex.ec/protocol/pay-per-task",
+        "value_capture": {
+          "status": "DOCUMENTED_MECHANISM_NOT_QUANTIFIED",
+          "description": "RLC used for task payments and locked collateral; users and protocol revenue unverified.",
+          "source": "https://docs.iex.ec/get-started/overview/rlc"
+        }
+      },
+      "repos": [
+        {
+          "name": "iExecBlockchainComputing/iexec-sdk",
+          "status": "OFFICIAL_DOC_LINK",
+          "scope": "SDK; does not represent whole protocol",
+          "source": "https://docs.iex.ec/references/sdk"
+        }
+      ]
+    },
+    "nosana": {
+      "symbol": "NOS",
+      "identity_status": "CG_ID_OFFICIAL_DOMAIN_CORROBORATED",
+      "defillama": {
+        "slug": null,
+        "identity_status": "UNKNOWN_NO_VERIFIED_MATCH"
+      },
+      "product": {
+        "status": "DOCUMENTED_PRODUCT",
+        "description": "Distributed GPU compute jobs; provider stats docs require bearer; unauthenticated metric access not verified.",
+        "source": "https://learn.nosana.com/api/stats",
+        "value_capture": {
+          "status": "DOCUMENTED_MECHANISM_NOT_QUANTIFIED",
+          "description": "Token-based compute/network reward model; no verified paid commercial revenue.",
+          "source": "https://learn.nosana.com/programs/token.html"
+        },
+        "usage_evidence": [
+          {
+            "status": "PROJECT_SELF_REPORT_GRANT_FUNDED_PILOT",
+            "period": "2026-11/12",
+            "measures": {
+              "agents_reported": 250,
+              "gpu_hours_reported_more_than": 900,
+              "november_requests_reported": 1212
+            },
+            "source": "https://nosana.com/blog/voight-brings-250-ai-agents-to-the-nosana-network/",
+            "note": "Grant-subsidized pilot, not verified paid customers or active unique human users."
+          }
+        ]
+      },
+      "repos": [
+        {
+          "name": "nosana-ci/nosana-programs",
+          "status": "OFFICIAL_DOC_LINK",
+          "scope": "Solana programs",
+          "source": "https://learn.nosana.com/programs/start.html"
+        },
+        {
+          "name": "nosana-ci/indexer",
+          "status": "OFFICIAL_ORG_SUPPLEMENTARY",
+          "scope": "indexer",
+          "source": "https://github.com/nosana-ci/nosana-programs"
+        },
+        {
+          "name": "nosana-ci/nosana-kit",
+          "status": "OFFICIAL_ORG_SUPPLEMENTARY",
+          "scope": "kit",
+          "source": "https://github.com/nosana-ci/nosana-programs"
+        }
+      ]
+    },
+    "geodnet": {
+      "symbol": "GEOD",
+      "identity_status": "CG_ID_OFFICIAL_DOMAIN_CORROBORATED",
+      "defillama": {
+        "slug": "geodnet",
+        "identity_status": "VERIFIED_GECKO_ID",
+        "scope": "RTK station access revenue; adapter methodology 80% buyback/burn, 20% foundation cost; not audited business profit.",
+        "methodology_url": "https://github.com/DefiLlama/dimension-adapters/blob/master/fees/geodnet.ts",
+        "tvl_status": "NOT_REPORTED_NULL"
+      },
+      "product": {
+        "status": "DOCUMENTED_PRODUCT",
+        "description": "RTK/PPK/GGA commercial GNSS data subscriptions; official Web2 service clients.",
+        "source": "https://support.geodnet.com/how-is-the-geodnet-growing-revenue-with-miners",
+        "value_capture": {
+          "status": "DOCUMENTED_MECHANISM_NOT_QUANTIFIED_INDEPENDENTLY",
+          "description": "Officially described 80% network revenue buyback mechanism; verify actual realization and adapter scope.",
+          "source": "https://support.geodnet.com/how-is-the-geodnet-growing-revenue-with-miners"
+        },
+        "usage_evidence": [
+          {
+            "status": "PROJECT_SELF_REPORT",
+            "period": "checked 2026-12-28",
+            "measures": {
+              "active_stations_reported_more_than": 22000
+            },
+            "source": "https://geodnet.com/network",
+            "note": "Active stations are hardware nodes, NOT active unique users."
+          }
+        ]
+      },
+      "repos": [
+        {
+          "name": "geodnet/GEODNET_API",
+          "status": "PROVISIONAL_PUBLIC_PARTIAL",
+          "scope": "API client/docs only; no verified core code",
+          "source": "https://github.com/geodnet"
+        },
+        {
+          "name": "geodnet/ntrip",
+          "status": "PROVISIONAL_PUBLIC_PARTIAL",
+          "scope": "client code only",
+          "source": "https://github.com/geodnet"
+        }
+      ]
+    },
+    "dia-data": {
+      "symbol": "DIA",
+      "identity_status": "CG_ID_OFFICIAL_DOMAIN_CORROBORATED",
+      "defillama": {
+        "slug": null,
+        "identity_status": "UNKNOWN_NO_VERIFIED_MATCH"
+      },
+      "product": {
+        "status": "DOCUMENTED_PRODUCT",
+        "description": "Oracle data infrastructure; oracle calls/feeders not active unique users. Stage3 ethics lending-exposure hold retained.",
+        "source": "https://www.diadata.org/token/",
+        "value_capture": {
+          "status": "DOCUMENTED_MECHANISM_NOT_QUANTIFIED",
+          "description": "Token gas/staking utility, no verified cash flow to passive holders; institutional lending exposure needs Islamic review.",
+          "source": "https://www.diadata.org/token/"
+        }
+      },
+      "repos": [
+        {
+          "name": "diadata-org/diadata",
+          "status": "OFFICIAL_DOC_LINK",
+          "scope": "public core implementation",
+          "source": "https://www.diadata.org/faq/"
+        },
+        {
+          "name": "diadata-org/Spectra-interoperability",
+          "status": "OFFICIAL_DOC_LINK_SUPPLEMENTARY",
+          "scope": "integration example, not entire project",
+          "source": "https://www.diadata.org/app/playground/ENA"
+        }
+      ]
+    },
+    "pocket-network": {
+      "symbol": "POKT",
+      "identity_status": "CG_ID_OFFICIAL_DOMAIN_CORROBORATED",
+      "defillama": {
+        "slug": null,
+        "identity_status": "UNKNOWN_NO_VERIFIED_MATCH"
+      },
+      "product": {
+        "status": "DOCUMENTED_PRODUCT",
+        "description": "Relay/RPC infrastructure; relay count is not human user count.",
+        "source": "https://docs.pocket.network/get-started/about-pocket/",
+        "value_capture": {
+          "status": "DOCUMENTED_MECHANISM_NOT_QUANTIFIED",
+          "description": "Relays burn POKT under documented burn/mint rules, reward mechanism 97.5% onward rewards; verify actual economics not automatically holder profit.",
+          "source": "https://docs.pocket.network/token/pip-41/"
+        }
+      },
+      "repos": [
+        {
+          "name": "pokt-network/poktroll",
+          "status": "OFFICIAL_DOC_LINK",
+          "scope": "Shannon core",
+          "source": "https://docs.pocket.network/protocol/repository-guide/"
+        },
+        {
+          "name": "pokt-network/path",
+          "status": "OFFICIAL_DOC_LINK_SUPPLEMENTARY",
+          "scope": "PATH gateway; legacy→SAGE transition",
+          "source": "https://docs.pocket.network/developers/building-with-path/"
+        }
+      ]
+    },
+    "helium": {
+      "symbol": "HNT",
+      "identity_status": "CG_ID_OFFICIAL_DOMAIN_CORROBORATED",
+      "defillama": {
+        "slug": "helium-network",
+        "identity_status": "VERIFIED_GECKO_ID",
+        "scope": "Adapter measures buybacks; paused since 2026-01-02. Measured zero does not establish zero subscriber revenue or usage.",
+        "methodology_url": "https://github.com/DefiLlama/dimension-adapters/blob/master/fees/helium",
+        "tvl_status": "NOT_REPORTED_NULL"
+      },
+      "product": {
+        "status": "DOCUMENTED_PRODUCT",
+        "description": "Wireless/mobile infrastructure and published Mobile oracle SQL tables; hotspot addresses not unique active humans.",
+        "source": "https://docs.helium.com/network-data/network-data/",
+        "value_capture": {
+          "status": "DOCUMENTED_MECHANISM_NOT_QUANTIFIED",
+          "description": "Network data-credit use and HNT token mechanics; buybacks paused, measured zero is not business revenue.",
+          "source": "https://docs.helium.com/tokens/hnt-token/"
+        }
+      },
+      "repos": [
+        {
+          "name": "helium/helium-program-library",
+          "status": "OFFICIAL_DOC_LINK",
+          "scope": "Solana program library",
+          "source": "https://docs.helium.com/network-data/solana/helium-program-library/"
+        }
+      ]
+    }
+  }
+}
