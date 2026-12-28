@@ -154,6 +154,30 @@ class TestRisk(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()) as output:
                 r.main(["--status","--out",str(out)])
             self.assertEqual(json.loads(output.getvalue())["asset_count"],7)
+    def test_real_cli_stage2_readonly(self):
+        with tempfile.TemporaryDirectory() as d:
+            base=Path(d)/"stage2";base.mkdir()
+            db=base/"history.sqlite";out=Path(d)/"stage3"
+            c=sqlite3.connect(db)
+            c.execute("CREATE TABLE scans(scan_id,payload,observed_at)")
+            snap=fixture_snap()
+            snap["observed_at"]=dt.datetime.now(r.UTC).timestamp()
+            sid=r.digest(snap)
+            c.execute("INSERT INTO scans VALUES(?,?,?)",(sid,r.canonical(snap),snap["observed_at"]))
+            c.commit();c.close()
+            before=db.read_bytes()
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                r.main(["--db",str(db),"--out",str(out),"--registry",str(Path(__file__).with_name("registry.json"))])
+            self.assertIn("CAPTURED",output.getvalue())
+            self.assertEqual(before,db.read_bytes())
+            self.assertEqual(sorted(p.name for p in base.iterdir()),["history.sqlite"])
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                r.main(["--status","--out",str(out)])
+            health=json.loads(output.getvalue())
+            self.assertEqual(health["status"],"FRESH")
+            self.assertEqual(health["stage2_scan_id"],sid)
+            self.assertEqual(health["asset_count"],7)
+            self.assertEqual(before,db.read_bytes())
     def test_cli_same_directory_rejected(self):
         with patch.object(r,"read_latest") as read,contextlib.redirect_stderr(io.StringIO()):
             with self.assertRaises(SystemExit):r.main(["--db","/stage2/history.sqlite","--out","/stage2"])
