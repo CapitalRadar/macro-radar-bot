@@ -1,0 +1,289 @@
+{
+  "version": "risk-registry/2026-12-28-v1",
+  "checked_on": "2026-12-28",
+  "projects": {
+    "dia-data": {
+      "symbol": "DIA",
+      "max_supply_official": 200000000,
+      "max_supply_approx": false,
+      "supply_policy": "FIXED_CAP_DOCUMENTED",
+      "unlock_coverage": "GOVERNANCE_APPROVED_EVENT",
+      "schedule_source": "https://forum.diadata.org/t/gdp-019-dia-dao-annual-treasury-release-for-2027-and-staking-yield-adjustment/1384",
+      "ethics": {
+        "status": "MATERIAL_EXPOSURE_REVIEW_HOLD",
+        "categories": [
+          "INSTITUTIONAL_LENDING_EXPOSURE_REVIEW"
+        ],
+        "source": "https://www.diadata.org/blog/post/2026-in-review/",
+        "published_on": "2026-12-16",
+        "note": "Инфраструктура оракулов; официальный итоговый обзор описывает institutional lending. Это причина отдельной проверки участия в процентных продуктах, не религиозное заключение."
+      },
+      "sources": [
+        "https://www.diadata.org/token/",
+        "https://forum.diadata.org/t/gdp-019-dia-dao-annual-treasury-release-for-2027-and-staking-yield-adjustment/1384",
+        "https://www.diadata.org/blog/post/2026-in-review/"
+      ],
+      "events": [
+        {
+          "id": "dia-gdp-019-2027-01-07",
+          "type": "TREASURY_RELEASE",
+          "date": "2027-01-07",
+          "status": "GOVERNANCE_APPROVED_NOT_EXECUTED",
+          "approved_on": "2026-12-16",
+          "published_on": "2026-12-07",
+          "gross_tokens": 9150000,
+          "immediate_circ_increase": null,
+          "release_type": "GRADUAL_DEPLOYMENT_2027",
+          "allocations": {
+            "strategic_reserve": 2745000,
+            "team_long_term_vesting": 1787500,
+            "network_incentives": 1000000,
+            "operations": 2245000,
+            "ecosystem": 915000,
+            "community": 457500
+          },
+          "source": "https://forum.diadata.org/t/gdp-019-dia-dao-annual-treasury-release-for-2027-and-staking-yield-adjustment/1384",
+          "note": "Gross treasury release is NOT an immediate circulating unlock or guaranteed sale. Staking adjustment is separate."
+        },
+        {
+          "id": "dia-staking-cap-2027-01-07",
+          "type": "STAKING_POLICY_CHANGE",
+          "date": "2027-01-07",
+          "status": "DOCUMENTED",
+          "cap_tokens_per_year": 100000,
+          "immediate_circ_increase": null,
+          "source": "https://www.diadata.org/token/",
+          "note": "Снижение staking yield cap; не unlock."
+        }
+      ],
+      "supply_source": "https://www.diadata.org/token/",
+      "identity_reference": []
+    },
+    "geodnet": {
+      "symbol": "GEOD",
+      "max_supply_official": 1000000000,
+      "max_supply_approx": false,
+      "supply_policy": "FIXED_CAP_DAILY_MINING",
+      "unlock_coverage": "PARTIAL_SCHEDULE",
+      "schedule_source": "https://docs.geodnet.com/geod-token/tokenomics",
+      "ethics": {
+        "status": "INFRASTRUCTURE_REVIEW_REQUIRED",
+        "categories": [
+          "REWARD_AND_BUSINESS_MODEL_REVIEW"
+        ],
+        "source": "https://docs.geodnet.com/geod-token/tokenomics"
+      },
+      "sources": [
+        "https://geodnet.com/news/action-required-polygon-to-solana-migration-deadlines",
+        "https://sol.geodnet.com/migration-roadmap/index.html",
+        "https://docs.geodnet.com/geod-token/tokenomics"
+      ],
+      "events": [
+        {
+          "id": "geod-migration-2027-02-28",
+          "type": "CHAIN_MIGRATION_DEADLINE",
+          "date": "2027-02-28",
+          "deadline_utc": "2027-02-28T23:59:00Z",
+          "status": "DOCUMENTED",
+          "amount_tokens": null,
+          "source": "https://geodnet.com/news/action-required-polygon-to-solana-migration-deadlines",
+          "corroborating_source": "https://sol.geodnet.com/migration-roadmap/index.html",
+          "note": "Polygon→Solana migration deadline; only Solana supported from 2027-03-01. Не разблокировка токенов; риск старой сети/моста."
+        }
+      ],
+      "supply_source": "https://docs.geodnet.com/geod-token/tokenomics",
+      "identity_reference": [
+        {
+          "chain": "Polygon",
+          "address": "0xac0f66379a6d7801d7726d5a943356a172549adb",
+          "status": "DOCUMENTED_MIGRATION_LEGACY",
+          "source": "https://docs.geodnet.com/geod-token/geod-token-introduction"
+        },
+        {
+          "chain": "Solana",
+          "address": "7JA5eZdCzztSfQbJvS8aVVxMFfd81Rs9VvwnocV1mKHu",
+          "status": "DOCUMENTED",
+          "source": "https://docs.geodnet.com/geod-token/geod-token-introduction"
+        }
+      ]
+    },
+    "livepeer": {
+      "symbol": "LPT",
+      "max_supply_official": null,
+      "supply_policy": "GOVERNANCE_DYNAMIC_INFLATION",
+      "unlock_coverage": "UNKNOWN",
+      "schedule_source": "https://docs.livepeer.org/network",
+      "ethics": {
+        "status": "INFRASTRUCTURE_REVIEW_REQUIRED",
+        "categories": [
+          "REWARD_AND_BUSINESS_MODEL_REVIEW"
+        ],
+        "source": "https://docs.livepeer.org/network"
+      },
+      "sources": [
+        "https://docs.livepeer.org/network",
+        "https://docs.livepeer.org/network/reference/contracts"
+      ],
+      "events": [],
+      "supply_source": "https://docs.livepeer.org/network",
+      "identity_reference": [
+        {
+          "chain": "Ethereum",
+          "address": "0x58b6a8a3302369daec383334672404ee733ab239",
+          "status": "DOCUMENTED",
+          "source": "https://docs.livepeer.org/network/reference/contracts"
+        },
+        {
+          "chain": "Arbitrum One",
+          "address": "0x289ba1701c2f088cf0faf8b3705246331cb8a839",
+          "status": "DOCUMENTED",
+          "source": "https://docs.livepeer.org/network/reference/contracts"
+        }
+      ]
+    },
+    "iexec-rlc": {
+      "symbol": "RLC",
+      "max_supply_official": 87000000,
+      "max_supply_approx": true,
+      "supply_policy": "APPROX_FIXED_CAP_DOCUMENTED",
+      "unlock_coverage": "NO_PENDING_ATTESTED",
+      "schedule_source": "https://docs.iex.ec/get-started/overview/rlc",
+      "ethics": {
+        "status": "INFRASTRUCTURE_REVIEW_REQUIRED",
+        "categories": [
+          "BUSINESS_MODEL_REVIEW"
+        ],
+        "source": "https://docs.iex.ec/get-started/overview/rlc"
+      },
+      "sources": [
+        "https://docs.iex.ec/get-started/overview/rlc"
+      ],
+      "events": [],
+      "supply_source": "https://docs.iex.ec/get-started/overview/rlc",
+      "identity_reference": [
+        {
+          "chain": "Ethereum",
+          "address": "0x607f4c5bb672230e8672085532f7e901544a7375",
+          "status": "CG_REFERENCE",
+          "source": "https://api.coingecko.com/api/v3/coins/iexec-rlc"
+        },
+        {
+          "chain": "Arbitrum One",
+          "address": "0xe649e6a1f2afc63ca268c2363691cecaf75cf47c",
+          "status": "CG_REFERENCE",
+          "source": "https://api.coingecko.com/api/v3/coins/iexec-rlc"
+        }
+      ],
+      "unlock_note": "Project documentation attests no pending unlocks; not exhaustive historical or future proof, cannot assign zero or full score."
+    },
+    "nosana": {
+      "symbol": "NOS",
+      "max_supply_official": 100000000,
+      "max_supply_approx": false,
+      "supply_policy": "FIXED_CAP_DOCUMENTED",
+      "unlock_coverage": "SCHEDULE_LIKELY_ELAPSED_UNVERIFIED",
+      "schedule_source": "https://learn.nosana.com/programs/token.html",
+      "vesting_documented": {
+        "team": {
+          "share_pct": 20,
+          "months": 48,
+          "start_date": null
+        },
+        "company": {
+          "share_pct": 25,
+          "months": 36,
+          "initial_pct": 10,
+          "start_date": null
+        },
+        "mining": {
+          "share_pct": 20,
+          "months": 24,
+          "start_date": null
+        },
+        "backers": {
+          "share_pct": 17,
+          "months": 9,
+          "initial_pct": 10,
+          "start_date": null
+        }
+      },
+      "ethics": {
+        "status": "INFRASTRUCTURE_REVIEW_REQUIRED",
+        "categories": [
+          "REWARD_AND_BUSINESS_MODEL_REVIEW"
+        ],
+        "source": "https://learn.nosana.com/programs/token.html"
+      },
+      "sources": [
+        "https://learn.nosana.com/programs/token.html",
+        "https://www.gate.com/es/announcements/article/24848"
+      ],
+      "events": [],
+      "supply_source": "https://learn.nosana.com/programs/token.html",
+      "identity_reference": [
+        {
+          "chain": "Solana",
+          "address": "nosXBVoaCTtYdLvKY6Csb4AC8JCdQKKAaWYtx2ZMoo7",
+          "status": "CG_REFERENCE",
+          "source": "https://api.coingecko.com/api/v3/coins/nosana",
+          "project_docs": "https://nosana.com/token/"
+        }
+      ]
+    },
+    "pocket-network": {
+      "symbol": "POKT",
+      "max_supply_official": null,
+      "supply_policy": "GOVERNANCE_BURN_MINT",
+      "unlock_coverage": "GENESIS_VESTING_COMPLETE_ATTESTED",
+      "schedule_source": "https://docs.pocket.network/token/tokenomics/",
+      "ethics": {
+        "status": "INFRASTRUCTURE_REVIEW_REQUIRED",
+        "categories": [
+          "REWARD_AND_BUSINESS_MODEL_REVIEW"
+        ],
+        "source": "https://docs.pocket.network/token/tokenomics/"
+      },
+      "sources": [
+        "https://docs.pocket.network/token/tokenomics/",
+        "https://docs.pocket.network/token/pip-41/"
+      ],
+      "documented_burn_ratio": 0.975,
+      "events": [],
+      "supply_source": "https://docs.pocket.network/token/tokenomics/",
+      "identity_reference": []
+    },
+    "helium": {
+      "symbol": "HNT",
+      "max_supply_official": 223000000,
+      "max_supply_approx": true,
+      "supply_policy": "EMISSION_HALVING_TARGET",
+      "unlock_coverage": "UNKNOWN",
+      "schedule_source": "https://docs.helium.com/tokens/hnt-token/",
+      "ethics": {
+        "status": "INFRASTRUCTURE_REVIEW_REQUIRED",
+        "categories": [
+          "REWARD_AND_BUSINESS_MODEL_REVIEW"
+        ],
+        "source": "https://docs.helium.com/tokens/hnt-token/"
+      },
+      "sources": [
+        "https://docs.helium.com/tokens/hnt-token/"
+      ],
+      "events": [
+        {
+          "id": "hnt-emission-halving-2027-08-01",
+          "type": "EMISSION_TARGET_CHANGE",
+          "date": "2027-08-01",
+          "status": "DOCUMENTED",
+          "current_annual_target_tokens": 7500000,
+          "new_annual_target_tokens": 3750000,
+          "amount_tokens": null,
+          "source": "https://docs.helium.com/tokens/hnt-token/",
+          "note": "Annual emission target change; outside 90-day unlock calendar."
+        }
+      ],
+      "supply_source": "https://docs.helium.com/tokens/hnt-token/",
+      "identity_reference": []
+    }
+  }
+}
