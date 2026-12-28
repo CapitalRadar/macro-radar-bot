@@ -1,0 +1,29 @@
+# Small Cap Radar 2.0 — Stage5: on-chain observations (shadow)
+
+Это **ограниченный мониторинг верифицированных сетевых представлений токенов и документированных адресов**, не полноценный Whale Accumulation. Модуль не утверждает накопление китами, концентрацию владельцев, притоки/оттоки бирж, рост числа держателей или продажи командой; независимый whale-score UNKNOWN/null. Нет проверенного полного списка владельцев и CEX labels. Перемещение известных allocation/bridge/treasury/staking balances не означает покупку, продажу, изменение beneficial ownership или изменение циркулирующего предложения. Не складывать представления одного актива в разных сетях, в частности LPT ETH/Arbitrum и GEOD Polygon/Solana migration. Global supply UNKNOWN. Все этикетки исключены из независимой whale-оценки.
+
+## Объём и evidence
+
+Версионированный реестр официальных ссылок, адресов токенов и documented labels от 28.12.2026; отдельная историческая метка DIA от 26.07.2021, не текущий CEX label.
+- LPT: Ethereum и Arbitrum отдельно, L1 bridge escrow/gateway/minter; L2 bonding manager, treasury, gateway. [Официальные контракты](https://docs.livepeer.org/network/reference/contracts).
+- RLC: проверенный ERC20 Ethereum; Arbitrum reference недостаточно подтверждён для запроса. DIA Ethereum token; Lasernet address неподтверждён. DIA historical reserve custody [2021 disclosure](https://www.diadata.org/blog/post/dia-transparency-report/) только историческая атрибуция, ownership now UNKNOWN.
+- GEOD: Polygon ERC20 и 7 original documented allocation wallets (mining/distribution/ecosystem/team/investor/vendor/public sale), [официальная tokenomics](https://docs.geodnet.com/geod-token/tokenomics) и Solana mint. Предстоит миграция, старый bridge не суммировать, current beneficial ownership этих адресов не доказан.
+- NOS, HNT, GEOD Solana: exact mints и проверенные decimals (6/8/9). Public [Solana RPC](https://solana.com/developers/docs/references/clusters), full genesis hash верифицирован HTTP200. `getTokenLargestAccounts` не вызывается (public disabled), holder inventory/flows UNKNOWN. Нет подтверждённых текущих Solana label wallets для этих трех токенов.
+- POKT native upokt: официальный REST reference returned HTTP503 28.12, same-day retry blocked; с 29.12 максимум одна public проверка за UTC day. Даже при response200 без доказанного finalized block контекста — reference only, не сопоставимый баланс. Wrapper/bridges неизвестны.
+
+9 per-chain supply representations, 14 known-label balances, 7 watchlist IDs, остальные приоритетные проекты без verified on-chain mapping UNKNOWN. Каждая строка имеет chain, token/mint, raw exact integer, decimals, units, source URL/label scope, finalized context, timestamp, status. EVM chainId проверяется, finalized block number/hash/timestamp, ERC20 decimals/totalSupply/balanceOf при **одном зафиксированном block number**, затем повторная read-only проверка hash. Без valid recheck, stale/future timestamp, mismatch (balance>same-block supply, decimals, chain ID) raw observation не становится comparable. Verified 0 допустим только при валидном ABI response — не default. Solana commitment finalized, genesis hash, supply exact raw/u64 + decimals + context slot + getBlockTime (max age20min); не atomic across mints, не суммируется. EVM max age30min. UTC date для onchain context должна совпадать с capture date.
+
+Каждый UTC день один immutable SQLite snapshot, SHA256, per-row identities. Сравнение 7/14/30/90 только точного baseline UTC day с той же chain/contract/label definition/decimals/finality, оба comparable; нет baseline = UNKNOWN, не interpolation. Exact delta raw & units, процент 8 decimal places only if baseline >0; baseline=0 процент undefined. No backfill absent days. Перепись snapshot невозможна. Stage2/3/4 context только read-only, не обязательна для ежедневного onchain capture; prior Stage2 observed USD quote/time если доступно, это НЕ contemporaneous price и не причинность изменения баланса.
+
+## Ограничения / ресурсы
+
+Allowed methods: eth_chainId, eth_getBlockByNumber, eth_call (decimals/totalSupply/balanceOf), getGenesisHash, getTokenSupply, getBlockTime, official REST supply reference. Только public read-only JSONRPC/GET, no keys/subscriptions/transactions, no order placement, no sends. 41 logical RPC maximum per UTC day (ETH13, Arb8, Polygon12, Solana7, POKT1), persistent request ledger across retries; no bypass/alternate endpoints; 403/418/429/503 or JSON-RPC rate response stops that provider for the day, other chains continue. Request start cutoff300s, 8s per HTTP socket, response max2MiB, hard timeout360s; partial source rows retained explicitly. Counter actual requests separate from unknown rows. Verified data max-age & chain/time mismatch tests. No claim that all networks will respond.
+
+Daily 22:41 Asia/Yekaterinburg (UTC+5), after :37 scan, hard stop before :49 event, overlap not guaranteed absent, CPU15%, memory128M, Nice15, IOWeight10. Existing Stage2 user reused only for read permission; Stage2/3/4 state directories kernel ReadOnlyPaths, Stage5 only writable persistent SQLite and lock, no changes to any existing timer/service or history. 
+
+```bash
+python3 -B -m unittest smallcap5.test_chain
+python3 -B -m smallcap5.chain --out /var/lib/capitalradar-smallcap5 --stage2 /var/lib/capitalradar-smallcap2/history.sqlite --stage3 /var/lib/capitalradar-smallcap3 --stage4 /var/lib/capitalradar-smallcap4
+python3 -B -m smallcap5.chain --status --out /var/lib/capitalradar-smallcap5
+```
+`ops/smallcap5-onchain-stage.sh --self-test` local temp only; `--stage` isolated unit install no start; `--dry-run` actual public RPC bounded sample; `--status` health; `--enable` only after successful current capture with at least some finalized comparable supply, never enables live trading; `--disable` stops new timer only, retains every snapshot. No deployment by branch creation.
