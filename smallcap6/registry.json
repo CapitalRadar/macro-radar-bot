@@ -1,0 +1,343 @@
+{
+  "version": "narrative-registry/2026-12-28-v1",
+  "checked_on": "2026-12-28",
+  "sources": [
+    {
+      "id": "livepeer-blog",
+      "asset_id": "livepeer",
+      "type": "RSS",
+      "url": "https://livepeer.org/blog/feed.xml",
+      "allowed_hosts": [
+        "livepeer.org",
+        "www.livepeer.org"
+      ],
+      "scope": "OFFICIAL_PROJECT",
+      "checked_http": 200
+    },
+    {
+      "id": "dia-blog",
+      "asset_id": "dia-data",
+      "type": "RSS",
+      "url": "https://www.diadata.org/blog/feed/",
+      "allowed_hosts": [
+        "www.diadata.org",
+        "diadata.org"
+      ],
+      "scope": "OFFICIAL_PROJECT",
+      "checked_http": 200
+    },
+    {
+      "id": "dia-dao",
+      "asset_id": "dia-data",
+      "type": "RSS",
+      "url": "https://forum.diadata.org/latest.rss",
+      "allowed_hosts": [
+        "forum.diadata.org"
+      ],
+      "scope": "OFFICIAL_GOVERNANCE",
+      "checked_http": 200
+    },
+    {
+      "id": "fed-press",
+      "asset_id": null,
+      "type": "RSS",
+      "url": "https://www.federalreserve.gov/feeds/press_all.xml",
+      "allowed_hosts": [
+        "www.federalreserve.gov",
+        "federalreserve.gov"
+      ],
+      "scope": "OFFICIAL_MACRO",
+      "checked_http": 200
+    },
+    {
+      "id": "sec-press",
+      "asset_id": null,
+      "type": "RSS",
+      "url": "https://www.sec.gov/news/pressreleases.rss",
+      "allowed_hosts": [
+        "www.sec.gov",
+        "sec.gov"
+      ],
+      "scope": "OFFICIAL_REGULATOR",
+      "checked_http": 200
+    },
+    {
+      "id": "rlc-blog",
+      "asset_id": "iexec-rlc",
+      "type": "HTML",
+      "url": "https://iex.ec/blog",
+      "allowed_hosts": [
+        "iex.ec",
+        "www.iex.ec"
+      ],
+      "path_prefix": "/blog/",
+      "scope": "OFFICIAL_PROJECT",
+      "checked_http": 200
+    },
+    {
+      "id": "nos-blog",
+      "asset_id": "nosana",
+      "type": "HTML",
+      "url": "https://www.nosana.com/blog/",
+      "allowed_hosts": [
+        "www.nosana.com",
+        "nosana.com"
+      ],
+      "path_prefix": "/blog/",
+      "scope": "OFFICIAL_PROJECT",
+      "checked_http": 200
+    },
+    {
+      "id": "geod-blog",
+      "asset_id": "geodnet",
+      "type": "HTML",
+      "url": "https://geodnet.com/insights",
+      "allowed_hosts": [
+        "geodnet.com",
+        "www.geodnet.com"
+      ],
+      "path_prefixes": [
+        "/insights/",
+        "/news/"
+      ],
+      "scope": "OFFICIAL_PROJECT",
+      "checked_http": 200
+    },
+    {
+      "id": "pokt-blog",
+      "asset_id": "pocket-network",
+      "type": "HTML",
+      "url": "https://pocket.network/news/",
+      "allowed_hosts": [
+        "pocket.network",
+        "www.pocket.network"
+      ],
+      "path_prefixes": [
+        "/news/",
+        "/blog/"
+      ],
+      "scope": "OFFICIAL_PROJECT",
+      "checked_http": 200
+    },
+    {
+      "id": "hnt-blog",
+      "asset_id": "helium",
+      "type": "HTML",
+      "url": "https://www.helium.com/blog",
+      "allowed_hosts": [
+        "www.helium.com",
+        "helium.com"
+      ],
+      "path_prefix": "/blog/",
+      "scope": "OFFICIAL_PROJECT",
+      "checked_http": 200
+    }
+  ],
+  "categories": [
+    {
+      "id": "artificial-intelligence",
+      "theme": "AI",
+      "status": "COINGECKO_ID_VERIFIED"
+    },
+    {
+      "id": "ai-agents",
+      "theme": "AI agents",
+      "status": "COINGECKO_ID_VERIFIED"
+    },
+    {
+      "id": "depin",
+      "theme": "DePIN",
+      "status": "COINGECKO_ID_VERIFIED"
+    },
+    {
+      "id": "real-world-assets-rwa",
+      "theme": "RWA / tokenization proxy",
+      "status": "COINGECKO_ID_VERIFIED"
+    },
+    {
+      "id": "robotics",
+      "theme": "Robotics (not exact Physical AI coverage)",
+      "status": "COINGECKO_ID_VERIFIED"
+    },
+    {
+      "id": "privacy-infrastructure",
+      "theme": "Privacy infrastructure proxy (not exact confidential computing)",
+      "status": "COINGECKO_ID_VERIFIED"
+    },
+    {
+      "id": "oracle",
+      "theme": "Oracles",
+      "status": "COINGECKO_ID_VERIFIED"
+    },
+    {
+      "id": "storage",
+      "theme": "Storage",
+      "status": "COINGECKO_ID_VERIFIED"
+    },
+    {
+      "id": "cybersecurity",
+      "theme": "Cybersecurity",
+      "status": "COINGECKO_ID_VERIFIED"
+    },
+    {
+      "id": null,
+      "theme": "Decentralized computing exact category",
+      "status": "UNKNOWN_NOT_VERIFIED"
+    },
+    {
+      "id": null,
+      "theme": "Physical AI exact category",
+      "status": "UNKNOWN_NOT_VERIFIED"
+    },
+    {
+      "id": null,
+      "theme": "Confidential computing exact category",
+      "status": "UNKNOWN_NOT_VERIFIED"
+    },
+    {
+      "id": "cross-chain-communication",
+      "theme": "Cross-chain communication proxy",
+      "status": "COINGECKO_ID_VERIFIED"
+    },
+    {
+      "id": "tokenized-products",
+      "theme": "Tokenized products",
+      "status": "COINGECKO_ID_VERIFIED"
+    },
+    {
+      "id": "tokenized-treasuries",
+      "theme": "Tokenized treasuries",
+      "status": "COINGECKO_ID_VERIFIED",
+      "ethics_review": "POTENTIAL_INTEREST_EXPOSURE_REVIEW"
+    },
+    {
+      "id": "tokenized-stock",
+      "theme": "Tokenized stock",
+      "status": "COINGECKO_ID_VERIFIED"
+    },
+    {
+      "id": "tokenized-credit",
+      "theme": "Tokenized credit",
+      "status": "COINGECKO_ID_VERIFIED",
+      "ethics_review": "POTENTIAL_INTEREST_EXPOSURE_REVIEW"
+    },
+    {
+      "id": "tokenized-private-credit",
+      "theme": "Tokenized private credit",
+      "status": "COINGECKO_ID_VERIFIED",
+      "ethics_review": "POTENTIAL_INTEREST_EXPOSURE_REVIEW"
+    },
+    {
+      "id": "tokenized-bank-deposit",
+      "theme": "Tokenized bank deposit",
+      "status": "COINGECKO_ID_VERIFIED",
+      "ethics_review": "POTENTIAL_INTEREST_EXPOSURE_REVIEW"
+    }
+  ],
+  "project_themes": {
+    "livepeer": {
+      "themes": [
+        "depin"
+      ],
+      "status": "THEMATIC_RESEARCH_TAG_NOT_CONFIRMED_CATEGORY_MEMBERSHIP",
+      "source": "https://docs.livepeer.org/network"
+    },
+    "iexec-rlc": {
+      "themes": [
+        "privacy-infrastructure"
+      ],
+      "status": "THEMATIC_RESEARCH_TAG_NOT_CONFIRMED_CATEGORY_MEMBERSHIP",
+      "source": "https://docs.iex.ec/protocol/pay-per-task"
+    },
+    "nosana": {
+      "themes": [
+        "artificial-intelligence",
+        "depin"
+      ],
+      "status": "THEMATIC_RESEARCH_TAG_NOT_CONFIRMED_CATEGORY_MEMBERSHIP",
+      "source": "https://learn.nosana.com/api/stats"
+    },
+    "geodnet": {
+      "themes": [
+        "depin"
+      ],
+      "status": "THEMATIC_RESEARCH_TAG_NOT_CONFIRMED_CATEGORY_MEMBERSHIP",
+      "source": "https://geodnet.com/network"
+    },
+    "dia-data": {
+      "themes": [
+        "oracle"
+      ],
+      "status": "THEMATIC_RESEARCH_TAG_NOT_CONFIRMED_CATEGORY_MEMBERSHIP",
+      "source": "https://www.diadata.org/token/"
+    },
+    "pocket-network": {
+      "themes": [
+        "depin"
+      ],
+      "status": "THEMATIC_RESEARCH_TAG_NOT_CONFIRMED_CATEGORY_MEMBERSHIP",
+      "source": "https://docs.pocket.network/get-started/about-pocket/"
+    },
+    "helium": {
+      "themes": [
+        "depin"
+      ],
+      "status": "THEMATIC_RESEARCH_TAG_NOT_CONFIRMED_CATEGORY_MEMBERSHIP",
+      "source": "https://docs.helium.com/network-data/network-data/"
+    }
+  },
+  "partner_evidence": [],
+  "ethics_review": {
+    "iexec-rlc": {
+      "status": "ETHICS_DUAL_USE_REVIEW",
+      "decision": "REVIEW_PENDING_NO_HARD_EXCLUSION",
+      "source_checked_on": "2026-12-28",
+      "evidence": [
+        {
+          "date": "2026-04-28",
+          "source": "https://iex.ec/blog/the-path-to-confidential-defi",
+          "note": "Confidential wrapping for third-party lending; underlying use case requires review."
+        },
+        {
+          "date": "2026-05-05",
+          "source": "https://iex.ec/blog/the-new-standard-for-privacy-in-managed-asset-vaults",
+          "note": "Privacy infrastructure for third-party managed asset vaults; underlying strategies not established."
+        },
+        {
+          "date": null,
+          "source": "https://iex.ec/blog/confidential-token-by-iexec",
+          "note": "Future usage capture for financial products; demo, detailed economics not confirmed."
+        },
+        {
+          "date": "2026-06-11",
+          "source": "https://iex.ec/blog/closing-a-chapter-opening-a-new-era",
+          "note": "Nox testnets/mainnet planned, current revenue split unknown."
+        },
+        {
+          "date": null,
+          "source": "https://docs.iex.ec/get-started/overview/rlc",
+          "note": "Compute task fees/collateral; not proof of interest paid to RLC or primary direct lending."
+        }
+      ],
+      "note": "Review actual revenue and token exposure; no fatwa and no automatic exclusion."
+    }
+  },
+  "disabled_sources": [
+    {
+      "source": "X/Twitter",
+      "status": "UNKNOWN_PAID_OR_LIMITED_API_NOT_USED"
+    },
+    {
+      "source": "Telegram",
+      "status": "UNKNOWN_NO_AUTHORIZED_BULK_FEED_USED"
+    },
+    {
+      "source": "GEOD Substack RSS",
+      "status": "HTTP403_NO_RETRY"
+    },
+    {
+      "source": "CFTC RSS",
+      "status": "DISABLED_BY_SOURCE"
+    }
+  ]
+}
