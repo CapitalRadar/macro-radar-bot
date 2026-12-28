@@ -222,6 +222,11 @@ def capture(read=legacy.public, clock=time.time, extra_coins=None, previous_pair
               "books_required":books_requested,"books_attempted":sum(k.startswith("books/") for k in sources),
               "books_valid":books_valid,"required_source_unknown":source_unknown,
               "request_limit_or_deadline":stopped.is_set()}
+    coverage["base_sources_ok"]=all(sources.get(k,{}).get("status")=="OK" for k in ("cg1","cg2","cg3","cg4","info","day","data/BTCUSDT"))
+    coverage["history_fraction"]=hist_valid/hist_requested if hist_requested else 1.0
+    coverage["books_fraction"]=books_valid/books_requested if books_requested else 1.0
+    coverage["effective_history_fraction"]=hist_valid/(hist_requested+source_unknown) if hist_requested+source_unknown else 1.0
+    coverage["collection_ready"]=(coverage["base_sources_ok"] and len(ranked_ids)>=950 and coverage["history_fraction"]>=.8 and coverage["effective_history_fraction"]>=.8 and coverage["books_fraction"]>=.8)
     coverage["comparison_ready"]=(len(ranked_ids)==1000 and hist_requested==hist_valid and books_requested==books_valid and source_unknown==0 and not stopped.is_set())
     coverage["status"]="OBSERVED_COMPLETE" if coverage["comparison_ready"] else "PARTIAL_OBSERVATION"
     return {"version":VERSION,"coverage":coverage,"code_sha256":hashlib.sha256(Path(__file__).read_bytes()).hexdigest() if Path(__file__).is_file() else None,"started_at":before,"observed_at":end,"utc_date":dt.datetime.fromtimestamp(end,UTC).date().isoformat(),
@@ -478,6 +483,17 @@ def summary(con):
                            median_mae_pct=statistics.median(r["mae_pct"] for r in ok) if ok else None,
                            median_max_drawdown_close_pct=statistics.median(r["max_drawdown_close_pct"] for r in ok) if ok else None))
     return {"version":VERSION,"groups":result,"jobs":dict(con.execute("SELECT status,COUNT(*) FROM jobs GROUP BY status"))}
+def health(con,clock=time.time):
+    row=con.execute("SELECT scan_id,utc_date,payload FROM scans ORDER BY observed_at DESC LIMIT 1").fetchone()
+    if row is None:return {"status":"NO_SNAPSHOT"}
+    sid,day,payload=row;s=json.loads(payload)
+    now=clock()
+    latest_day=dt.datetime.fromtimestamp(now,UTC).date().isoformat()
+    return {"status":"FRESH" if day==latest_day else "STALE_OR_GAP",
+            "scan_id":sid,"utc_date":day,"observed_at":s["observed_at"],"version":s["version"],"coverage":s.get("coverage",{}),
+            "decisions":dict(collections.Counter(r["decision"] for r in s["assets"])),
+            "assets":len(s["assets"]),"jobs":dict(con.execute("SELECT status,COUNT(*) FROM jobs GROUP BY status")),
+            "due_jobs":con.execute("SELECT COUNT(*) FROM jobs WHERE status IN ('PENDING','WAIT_DATA') AND due_ms<=?",(int(now*1000),)).fetchone()[0]}
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--db",type=Path,required=True)
@@ -487,9 +503,14 @@ def main(argv=None):
     p.add_argument("--advance",action="store_true",help="Process a bounded batch of due outcome checkpoints via public GET")
     p.add_argument("--max-requests",type=int,default=24)
     p.add_argument("--summary",action="store_true",help="Local aggregated outcome coverage, no external requests")
+    p.add_argument("--health",action="store_true",help="Read-only latest capture coverage and jobs; no external requests")
     args=p.parse_args(argv)
-    if sum((bool(args.fixture),args.live,bool(args.outcomes_fixture),args.advance,args.summary))!=1:p.error("choose exactly one mode")
+    if sum((bool(args.fixture),args.live,bool(args.outcomes_fixture),args.advance,args.summary,args.health))!=1:p.error("choose exactly one mode")
     if args.db.is_symlink():p.error("refuse symlink DB")
+    if args.health:
+        con=sqlite3.connect(args.db.resolve().as_uri()+"?mode=ro",uri=True)
+        print(canonical(health(con)))
+        return
     con=sqlite3.connect(args.db)
     init(con)
     if args.summary:
