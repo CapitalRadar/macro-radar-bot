@@ -129,6 +129,20 @@ class TestHistory(unittest.TestCase):
         b[0][4]=111
         with self.assertRaises(ValueError):h.cache_outcome(self.con,"T150USDT",b,entry,entry+h.DAY,t)
         self.assertEqual(h.cached(self.con,"T150USDT",entry,entry+h.DAY)[0][4],110.00000000000001)
+    def test_safe_partial_collection_and_health(self):
+        def read(k):
+            data=fake(k)
+            if k=="cg2":data[-1]=fake("cg1")[0]
+            return data
+        snap=h.capture(read,lambda:NOW)
+        self.assertEqual(snap["coverage"]["ranked_observed"],999)
+        self.assertTrue(snap["coverage"]["collection_ready"])
+        self.assertFalse(snap["coverage"]["comparison_ready"])
+        h.preserve(self.con,snap)
+        health=h.health(self.con,lambda:NOW)
+        self.assertEqual(health["status"],"FRESH")
+        self.assertEqual(health["coverage"]["status"],"PARTIAL_OBSERVATION")
+        self.assertEqual(health["decisions"]["CANDIDATE"],1)
     def test_partial_capture_never_compares_as_complete(self):
         def read(k):
             if k=="data/T150USDT":return []
@@ -136,6 +150,7 @@ class TestHistory(unittest.TestCase):
         snap=h.capture(read,lambda:NOW)
         self.assertEqual(snap["coverage"]["status"],"PARTIAL_OBSERVATION")
         self.assertFalse(snap["coverage"]["comparison_ready"])
+        self.assertFalse(snap["coverage"]["collection_ready"])
         self.assertEqual(snap["coverage"]["history_required"],1)
         self.assertEqual(snap["coverage"]["history_valid"],0)
     def test_rate_limit_stops_capture(self):
