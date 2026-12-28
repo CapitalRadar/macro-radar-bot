@@ -346,7 +346,7 @@ def main(argv=None):
         print("SMALLCAP3_SKIPPED_STALE_STAGE2",source_day.isoformat());return
     registry=read_registry(args.registry)
     report=analyze(sid,snap,registry)
-    path,status=save(report,args.out)
-    print("SMALLCAP3",status,path.name,"assets",report["asset_count"],"main_research",len(report["main_research_ids"]),
+    path,save_status=save(report,args.out)
+    print("SMALLCAP3",save_status,path.name,"assets",report["asset_count"],"main_research",len(report["main_research_ids"]),
           "critical",len(report["critical_ids"]),"ethics_hold",len(report["ethics_hold_ids"]), "source_date",report["source_utc_date"])
 if __name__=="__main__":main()
