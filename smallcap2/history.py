@@ -34,7 +34,7 @@ def close_day(t):
     return int(t*1000)//DAY*DAY
 def next_day(t):
     return close_day(t)+DAY
-def capture(read=legacy.public, clock=time.time, extra_coins=None, previous_pairs=None):
+def capture(read=legacy.public, clock=time.time, extra_coins=None, previous_pairs=None, extra_observed_at=None):
     """Capture complete *observed* CG pages, prior IDs and explicit watchlist.
     Failure aborts capture; individual history/book failures remain UNKNOWN.
     No token-contract mapping asserted from symbol/price alone.
@@ -43,7 +43,7 @@ def capture(read=legacy.public, clock=time.time, extra_coins=None, previous_pair
     stopped=threading.Event()
     def request(k):
         start=clock()
-        if stopped.is_set() or start-before>360:
+        if stopped.is_set() or start-before>300:
             stopped.set();raise UpstreamLimit("capture deadline or prior rate limit reached")
         try:
             v=read(k)
@@ -64,6 +64,8 @@ def capture(read=legacy.public, clock=time.time, extra_coins=None, previous_pair
         raise ValueError("incomplete CG universe")
     ranked_ids=set(cg)
     cg_page={c["id"]:"cg"+str(i) for i,page in enumerate(pages,1) for c in page}
+    sources["watchlist"]={"status":"OK" if extra_coins is not None else "UNKNOWN",
+                          "observed_at":extra_observed_at,"source":"CoinGecko IDs batch"}
     if extra_coins:
         for c in extra_coins:
             if c["id"] not in cg:
@@ -174,11 +176,19 @@ def capture(read=legacy.public, clock=time.time, extra_coins=None, previous_pair
         except (ValueError,TypeError,KeyError,IndexError,OSError,ArithmeticError):
             r["reason"]="MISSING_OR_INVALID_HISTORY"
             return None
+        except UpstreamLimit:
+            r["reason"]="REQUEST_LIMIT_OR_DEADLINE"
+            return None
     # Bounded concurrent network I/O; no parallel heavy CPU jobs or overlap with advance.
+    # Fixed research queue cap by observed CG rank, never silently classify deferred rows.
+    to_analyze.sort(key=lambda t:(t[0]["cg"]["market_cap_rank"],t[0]["id"]))
+    for r,_ in to_analyze[180:]:
+        r["reason"]="HISTORY_BUDGET_DEFERRED"
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-        pending=[x for x in pool.map(analyze,to_analyze) if x is not None]
+        pending=[x for x in pool.map(analyze,to_analyze[:180]) if x is not None]
     pending.sort(key=lambda t:(-t[1]["score"],t[0]["id"]))
-    for r,m in pending[:25]:
+    def inspect(item):
+        r,m=item
         key="books/"+r["pair"]
         r["source_keys"].append(key)
         try:
@@ -187,18 +197,34 @@ def capture(read=legacy.public, clock=time.time, extra_coins=None, previous_pair
             d=legacy.depth(raw,m["price"])
             r["metrics"].update(d)
             if d["spread"]>.5 or min(d["bids"],d["asks"])<5000:
-                r.update(decision="REJECT",reason="THIN_BOOK"); continue
+                r.update(decision="REJECT",reason="THIN_BOOK"); return
             r["metrics"]["legacy_score"]=round(m["score"]+15*min(1,min(d["bids"],d["asks"])/50000),2)
             r.update(decision="CANDIDATE",reason="PASSED_LEGACY_FILTERS")
         except (ValueError,TypeError,KeyError,IndexError,OSError,ArithmeticError):
             r.update(decision="UNKNOWN",reason="MISSING_OR_INVALID_BOOK")
+        except UpstreamLimit:
+            r.update(decision="UNKNOWN",reason="REQUEST_LIMIT_OR_DEADLINE")
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+        list(pool.map(inspect,pending[:25]))
     qualified=sorted((r for r in rows if r["decision"]=="CANDIDATE"),key=lambda r:(-r["metrics"]["legacy_score"],r["id"]))
     for i,r in enumerate(qualified,1):
         r["candidate_rank"]=i
     end=clock()
     if end-now>900:
         raise ValueError("observation too old")
-    return {"version":VERSION,"code_sha256":hashlib.sha256(Path(__file__).read_bytes()).hexdigest() if Path(__file__).is_file() else None,"started_at":before,"observed_at":end,"utc_date":dt.datetime.fromtimestamp(end,UTC).date().isoformat(),
+    hist_requested=len(to_analyze)
+    hist_valid=sum("week" in r["metrics"] for r in rows)
+    books_requested=min(25,len(pending))
+    books_valid=sum("spread" in r["metrics"] for r in rows)
+    source_unknown=sum(r["reason"] in ("UNKNOWN_RANK_OR_CAP","UNKNOWN_NAME","STALE_SOURCE","MISSING_TICKER","MISSING_OR_INVALID_TICKER","UNKNOWN_24H_CHANGE") for r in rows if r["observed_in_ranked_pages"])
+    coverage={"ranked_expected":1000,"ranked_observed":len(ranked_ids),
+              "history_required":hist_requested,"history_attempted":sum(k.startswith("data/") and k!="data/BTCUSDT" for k in sources),"history_valid":hist_valid,
+              "books_required":books_requested,"books_attempted":sum(k.startswith("books/") for k in sources),
+              "books_valid":books_valid,"required_source_unknown":source_unknown,
+              "request_limit_or_deadline":stopped.is_set()}
+    coverage["comparison_ready"]=(len(ranked_ids)==1000 and hist_requested==hist_valid and books_requested==books_valid and source_unknown==0 and not stopped.is_set())
+    coverage["status"]="OBSERVED_COMPLETE" if coverage["comparison_ready"] else "PARTIAL_OBSERVATION"
+    return {"version":VERSION,"coverage":coverage,"code_sha256":hashlib.sha256(Path(__file__).read_bytes()).hexdigest() if Path(__file__).is_file() else None,"started_at":before,"observed_at":end,"utc_date":dt.datetime.fromtimestamp(end,UTC).date().isoformat(),
             "entry_bar_open_ms":next_day(end),"ranked_count":len(ranked_ids),
             "sources":sources,"btc":btc,"btc_bars_raw":btc_bars,
             "market_phase":{"rule":"BTC 7 closed UTC days ±3% research heuristic",
@@ -329,7 +355,8 @@ def evaluate_snapshot(snap,bars_by_pair,available_ms,delisted=(),days_to_measure
             cohort=[v for cid,v in controls[m["cap_band"]] if cid!=m["id"]]
             total=denominators[m["cap_band"]]-(m["decision"]!="CANDIDATE" and m["cap_band"] is not None and m["identity_status"]=="PROVISIONAL_SYMBOL_PRICE")
             m["compared_controls"]=max(0,total);m["covered_controls"]=len(cohort)
-            if m["status"]=="OK" and len(cohort)>=3 and len(cohort)>=.8*max(1,total):
+            m["capture_comparison_ready"]=bool(snap.get("coverage",{}).get("comparison_ready",False))
+            if m["capture_comparison_ready"] and m["status"]=="OK" and len(cohort)>=3 and len(cohort)>=.8*max(1,total):
                 benchmark=statistics.median(cohort)
                 m["cohort_median_return_pct"]=benchmark
                 m["excess_cohort_pct"]=( (1+m["return_pct"]/100)/(1+benchmark/100)-1)*100
@@ -437,11 +464,11 @@ def summary(con):
         latest[sid,cid,days]=json.loads(body)
     groups=collections.defaultdict(list)
     for (sid,cid,days),m in latest.items():
-        groups[days,m["decision"]=="CANDIDATE"].append(m)
+        groups[days,m["decision"]=="CANDIDATE",bool(m.get("capture_comparison_ready"))].append(m)
     result=[]
-    for (days,candidate),rows in sorted(groups.items()):
+    for (days,candidate,comparison_ready),rows in sorted(groups.items()):
         ok=[r for r in rows if r["status"]=="OK"]
-        result.append(dict(days=days,group="candidate" if candidate else "control_or_unknown",
+        result.append(dict(days=days,group="candidate" if candidate else "control_or_unknown",capture_comparison_ready=comparison_ready,
                            observations=len(rows),projects=len({r["id"] for r in rows}),
                            status_counts=dict(collections.Counter(r["status"] for r in rows)),
                            complete=len(ok),hit_counts={str(x):sum(r["hit"][str(x)] for r in ok) for x in (25,50,100,200)},
@@ -492,7 +519,7 @@ def main(argv=None):
             if not isinstance(extra_coins,list):extra_coins=None
         except (OSError,ValueError):
             extra_coins=None
-        snap=capture(extra_coins=extra_coins,previous_pairs=prior_pairs(con))
+        snap=capture(extra_coins=extra_coins,previous_pairs=prior_pairs(con),extra_observed_at=time.time())
     else:
         snap=json.loads(args.fixture.read_text())
     sid=preserve(con,snap)
