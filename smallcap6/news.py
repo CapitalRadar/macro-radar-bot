@@ -333,7 +333,7 @@ def category_rows(reg,response,now):
     out=[]
     for c in reg["categories"]:
         base={"id":c.get("id"),"theme":c["theme"],"identity_status":c["status"],"source":CG_URL,
-              "comparison_identity":digest(c),"ethics_review":c.get("ethics_review"),"status":"UNKNOWN","reason":"NO_VERIFIED_CATEGORY_OR_DATA","market_cap_usd":None,
+              "comparison_identity":digest(c),"ethics_review":c.get("ethics_review"),"provider_status":response.get("status"),"provider_reason":response.get("reason"),"source_observed_at":response.get("observed_at"),"status":"UNKNOWN","reason":"NO_VERIFIED_CATEGORY_OR_DATA","market_cap_usd":None,
               "volume_24h_usd":None,"provider_market_cap_change_24h_pct":None,"turnover_vol_to_cap_pct":None}
         if c.get("id") and len(found.get(c["id"],[]))==1:
             val=found[c["id"]][0];base.update(val)
@@ -499,7 +499,7 @@ def capture(con,reg,client,context=None):
             "coverage":{"sources_total":len(all_sources),"sources_with_parseable_items":sum(x["accepted_entries"]>0 for x in all_sources),
                         "dedup_story_count":len(highlights),"recent_48h_precise_count":len(recent),"categories_verified":sum(r["status"]=="OBSERVED_CAP_VOLUME_PROXY" for r in categories),
                         "categories_registry_total":len(categories),"mapped_project_count":sum(bool(x["themes"]) for x in projects)},
-            "api_requests_this_run":client.used,"api_status_counts":dict(client.statuses),"categories":categories,
+            "api_requests_this_run":client.used,"api_status_counts":dict(client.statuses),"category_source":{"status":category_response.get("status"),"reason":category_response.get("reason"),"observed_at":category_response.get("observed_at"),"provider_category_count":(category_response.get("value") or {}).get("provider_category_count")},"categories":categories,
             "category_proxies_ranked_24h":rankings,"project_relative_price":projects,
             "social":{"x":{"status":"UNKNOWN_PAID_OR_LIMITED_NOT_USED","mentions":None},"telegram":{"status":"UNKNOWN_NO_AUTHORIZED_BULK_FEED_USED","mentions":None},
                       "coordinated_pump":None,"artificial_promotion":None,"overall_social_score":None},
@@ -518,7 +518,7 @@ def status_report(con,clock=time.time):
     d,sid,p=row;s=json.loads(p)
     return {"status":"FRESH" if d==day(clock()).isoformat() else "STALE_OR_GAP","utc_day":d,"digest":sid,
             "coverage":s["coverage"],"api_requests_this_run":s["api_requests_this_run"],"api_status_counts":s["api_status_counts"],
-            "full_score":s["full_score"],"capital_flow_claim":s["capital_flow_claim"],"social_score":s["social"]["overall_social_score"]}
+            "full_score":s["full_score"],"capital_flow_claim":s["capital_flow_claim"],"social_score":s["social"]["overall_social_score"],"category_source":s.get("category_source")}
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out",type=Path,required=True);p.add_argument("--registry",type=Path,default=Path(__file__).with_name("registry.json"))
