@@ -129,6 +129,15 @@ class TestHistory(unittest.TestCase):
         b[0][4]=111
         with self.assertRaises(ValueError):h.cache_outcome(self.con,"T150USDT",b,entry,entry+h.DAY,t)
         self.assertEqual(h.cached(self.con,"T150USDT",entry,entry+h.DAY)[0][4],110.00000000000001)
+    def test_partial_capture_never_compares_as_complete(self):
+        def read(k):
+            if k=="data/T150USDT":return []
+            return fake(k)
+        snap=h.capture(read,lambda:NOW)
+        self.assertEqual(snap["coverage"]["status"],"PARTIAL_OBSERVATION")
+        self.assertFalse(snap["coverage"]["comparison_ready"])
+        self.assertEqual(snap["coverage"]["history_required"],1)
+        self.assertEqual(snap["coverage"]["history_valid"],0)
     def test_rate_limit_stops_capture(self):
         import urllib.error
         calls=[]
@@ -137,9 +146,17 @@ class TestHistory(unittest.TestCase):
             if k=="data/T150USDT":
                 raise urllib.error.HTTPError("https://example.invalid",429,"rate",{},None)
             return fake(k)
-        with self.assertRaises(h.UpstreamLimit):h.capture(read,lambda:NOW)
+        snap=h.capture(read,lambda:NOW)
+        self.assertEqual(snap["coverage"]["status"],"PARTIAL_OBSERVATION")
+        self.assertTrue(snap["coverage"]["request_limit_or_deadline"])
         self.assertEqual(calls[-1],"data/T150USDT")
         self.assertNotIn("books/T150USDT",calls)
+    def test_base_rate_limit_no_snapshot(self):
+        import urllib.error
+        def read(k):
+            if k=="cg2":raise urllib.error.HTTPError("https://example.invalid",429,"rate",{},None)
+            return fake(k)
+        with self.assertRaises(h.UpstreamLimit):h.capture(read,lambda:NOW)
     def test_summary_unknown_counts_not_zero_return(self):
         sid=h.preserve(self.con,self.snap);entry=self.snap["entry_bar_open_ms"]
         h.save_checkpoints(self.con,sid,h.evaluate_snapshot(self.snap,{},entry+h.DAY),entry/1000+86400)
