@@ -1,0 +1,276 @@
+{
+  "version": "onchain-registry/2026-12-28-v1",
+  "checked_on": "2026-12-28",
+  "chains": {
+    "ethereum": {
+      "kind": "evm",
+      "chain_id": 1,
+      "rpc": "https://ethereum-rpc.publicnode.com",
+      "rpc_source": "PublicNode endpoint verified read-only by Stage1 source audit",
+      "finality": "finalized",
+      "max_requests": 13
+    },
+    "arbitrum": {
+      "kind": "evm",
+      "chain_id": 42161,
+      "rpc": "https://arb1.arbitrum.io/rpc",
+      "rpc_source": "https://docs.arbitrum.io/arbitrum-essentials/reference/node-providers",
+      "finality": "finalized",
+      "max_requests": 8
+    },
+    "polygon": {
+      "kind": "evm",
+      "chain_id": 137,
+      "rpc": "https://polygon.drpc.org",
+      "rpc_source": "https://docs.polygon.technology/pos/reference/rpc-endpoints",
+      "finality": "finalized",
+      "max_requests": 12
+    },
+    "solana": {
+      "kind": "solana",
+      "genesis_hash": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+      "rpc": "https://api.mainnet.solana.com",
+      "rpc_source": "https://solana.com/developers/docs/references/clusters",
+      "finality": "finalized",
+      "max_requests": 7,
+      "genesis_verified_by_rpc_on": "2026-12-28"
+    },
+    "pocket": {
+      "kind": "cosmos_rest_reference",
+      "chain_id": "pocket",
+      "rpc": "https://api-pocket.blockval.io/cosmos/bank/v1beta1/supply/by_denom?denom=upokt",
+      "rpc_source": "https://docs.pocket.network/get-started/networks/",
+      "finality": "UNVERIFIED_REST_CONTEXT",
+      "max_requests": 1,
+      "prior_http_status": 503,
+      "prior_checked_on": "2026-12-28",
+      "backoff_until_day": "2026-12-29"
+    }
+  },
+  "tokens": [
+    {
+      "asset_id": "livepeer",
+      "symbol": "LPT",
+      "chain": "ethereum",
+      "address": "0x58b6a8a3302369daec383334672404ee733ab239",
+      "decimals_expected": null,
+      "supply_scope": "L1_TOKEN_REPRESENTATION_BRIDGES_NOT_NETTED",
+      "source": "https://docs.livepeer.org/network/reference/contracts",
+      "labels": [
+        {
+          "address": "0x6a23f4940bd5ba117da261f98aae51a8bffa210a",
+          "label": "L1 bridge escrow",
+          "category": "BRIDGE_ESCROW",
+          "claim_status": "OFFICIAL_INFRASTRUCTURE_DOCUMENTED",
+          "source": "https://docs.livepeer.org/network/reference/contracts",
+          "source_as_of": "2026-12-28"
+        },
+        {
+          "address": "0x6142f1c8bbf02e6a6bd074e8d564c9a5420a0676",
+          "label": "L1 gateway",
+          "category": "BRIDGE_GATEWAY",
+          "claim_status": "OFFICIAL_INFRASTRUCTURE_DOCUMENTED",
+          "source": "https://docs.livepeer.org/network/reference/contracts",
+          "source_as_of": "2026-12-28"
+        },
+        {
+          "address": "0x8dddb96cf36ac8860f1de5c7c4698fd499fab405",
+          "label": "L1 bridge minter",
+          "category": "BRIDGE_MINTER",
+          "claim_status": "OFFICIAL_INFRASTRUCTURE_DOCUMENTED",
+          "source": "https://docs.livepeer.org/network/reference/contracts",
+          "source_as_of": "2026-12-28"
+        }
+      ]
+    },
+    {
+      "asset_id": "livepeer",
+      "symbol": "LPT",
+      "chain": "arbitrum",
+      "address": "0x289ba1701c2f088cf0faf8b3705246331cb8a839",
+      "decimals_expected": null,
+      "supply_scope": "L2_TOKEN_REPRESENTATION_BRIDGES_NOT_NETTED",
+      "source": "https://docs.livepeer.org/network/reference/contracts",
+      "labels": [
+        {
+          "address": "0x35bcf3c30594191d53231e4ff333e8a770453e40",
+          "label": "Arbitrum bonding manager",
+          "category": "STAKING_CONTRACT",
+          "claim_status": "OFFICIAL_INFRASTRUCTURE_DOCUMENTED",
+          "source": "https://docs.livepeer.org/network/reference/contracts",
+          "source_as_of": "2026-12-28"
+        },
+        {
+          "address": "0xf82c1ff415f1fcf582554fdba790e27019c8e8c4",
+          "label": "Arbitrum treasury",
+          "category": "TREASURY_CONTRACT",
+          "claim_status": "OFFICIAL_INFRASTRUCTURE_DOCUMENTED",
+          "source": "https://docs.livepeer.org/network/reference/contracts",
+          "source_as_of": "2026-12-28"
+        },
+        {
+          "address": "0x6d2457a4ad276000a615295f7a80f79e48ccd318",
+          "label": "L2 gateway",
+          "category": "BRIDGE_GATEWAY",
+          "claim_status": "OFFICIAL_INFRASTRUCTURE_DOCUMENTED",
+          "source": "https://docs.livepeer.org/network/reference/contracts",
+          "source_as_of": "2026-12-28"
+        }
+      ]
+    },
+    {
+      "asset_id": "iexec-rlc",
+      "symbol": "RLC",
+      "chain": "ethereum",
+      "address": "0x607f4c5bb672230e8672085532f7e901544a7375",
+      "decimals_expected": null,
+      "supply_scope": "ETHEREUM_TOKEN_ONLY_NOT_GLOBAL",
+      "source": "https://medium.com/iex-ec/how-to-handle-your-rlc-tokens-177cf3643a2f",
+      "labels": []
+    },
+    {
+      "asset_id": "dia-data",
+      "symbol": "DIA",
+      "chain": "ethereum",
+      "address": "0x84ca8bc7997272c7cfb4d0cd3d55cd942b3c9419",
+      "decimals_expected": null,
+      "supply_scope": "ETHEREUM_TOKEN_ONLY_NOT_GLOBAL",
+      "source": "https://www.diadata.org/app/price/asset/Ethereum/0x84cA8bc7997272c7CfB4D0Cd3D55cd942B3c9419/",
+      "labels": [
+        {
+          "address": "0x72ac1760daf52986421b1552bdca04707e78950e",
+          "label": "Historically disclosed reserve custody address",
+          "category": "HISTORICAL_RESERVE_CUSTODY",
+          "claim_status": "HISTORICAL_2021_NOT_CURRENT_OWNERSHIP_OR_CEX_LABEL",
+          "source": "https://www.diadata.org/blog/post/dia-transparency-report/",
+          "source_as_of": "2021-07-26"
+        }
+      ]
+    },
+    {
+      "asset_id": "geodnet",
+      "symbol": "GEOD",
+      "chain": "polygon",
+      "address": "0xac0f66379a6d7801d7726d5a943356a172549adb",
+      "decimals_expected": null,
+      "supply_scope": "MIGRATION_OLD_CHAIN_NO_AGGREGATION",
+      "source": "https://docs.geodnet.com/geod-token/geod-token-introduction",
+      "labels": [
+        {
+          "address": "0xfa5fed5cc2b6dd8f370651d17242c52ed711b14f",
+          "label": "Mining",
+          "category": "MINING_ALLOCATION",
+          "claim_status": "OFFICIAL_ORIGINAL_ALLOCATION_NOT_VERIFIED_CURRENT_BENEFICIAL_OWNER",
+          "source": "https://docs.geodnet.com/geod-token/tokenomics",
+          "source_as_of": "2026-12-28"
+        },
+        {
+          "address": "0x8fb9dd00b9a3d893da96d444817d0b77330d5478",
+          "label": "Distribution",
+          "category": "DISTRIBUTION_ALLOCATION",
+          "claim_status": "OFFICIAL_ORIGINAL_ALLOCATION_NOT_VERIFIED_CURRENT_BENEFICIAL_OWNER",
+          "source": "https://docs.geodnet.com/geod-token/tokenomics",
+          "source_as_of": "2026-12-28"
+        },
+        {
+          "address": "0x3a6906e4239f9860c81035c54198df58d892653b",
+          "label": "Ecosystem",
+          "category": "ECOSYSTEM_ALLOCATION",
+          "claim_status": "OFFICIAL_ORIGINAL_ALLOCATION_NOT_VERIFIED_CURRENT_BENEFICIAL_OWNER",
+          "source": "https://docs.geodnet.com/geod-token/tokenomics",
+          "source_as_of": "2026-12-28"
+        },
+        {
+          "address": "0xca3e874bc4e830796d822f529c29df30302324b2",
+          "label": "Team",
+          "category": "TEAM_ALLOCATION",
+          "claim_status": "OFFICIAL_ORIGINAL_ALLOCATION_NOT_VERIFIED_CURRENT_BENEFICIAL_OWNER",
+          "source": "https://docs.geodnet.com/geod-token/tokenomics",
+          "source_as_of": "2026-12-28"
+        },
+        {
+          "address": "0x486559899e96981dfe55c4e6ebf5101a76bfadfa",
+          "label": "Investor",
+          "category": "INVESTOR_ALLOCATION",
+          "claim_status": "OFFICIAL_ORIGINAL_ALLOCATION_NOT_VERIFIED_CURRENT_BENEFICIAL_OWNER",
+          "source": "https://docs.geodnet.com/geod-token/tokenomics",
+          "source_as_of": "2026-12-28"
+        },
+        {
+          "address": "0x82146cf0f350c241757660fd803c73313b06d75c",
+          "label": "Vendor/marketing",
+          "category": "VENDOR_MARKETING_ALLOCATION",
+          "claim_status": "OFFICIAL_ORIGINAL_ALLOCATION_NOT_VERIFIED_CURRENT_BENEFICIAL_OWNER",
+          "source": "https://docs.geodnet.com/geod-token/tokenomics",
+          "source_as_of": "2026-12-28"
+        },
+        {
+          "address": "0xcecccb3ee2c208fb58a5a02499e97d4bf041ff6f",
+          "label": "Public sale",
+          "category": "PUBLIC_SALE_ALLOCATION",
+          "claim_status": "OFFICIAL_ORIGINAL_ALLOCATION_NOT_VERIFIED_CURRENT_BENEFICIAL_OWNER",
+          "source": "https://docs.geodnet.com/geod-token/tokenomics",
+          "source_as_of": "2026-12-28"
+        }
+      ]
+    },
+    {
+      "asset_id": "geodnet",
+      "symbol": "GEOD",
+      "chain": "solana",
+      "address": "7JA5eZdCzztSfQbJvS8aVVxMFfd81Rs9VvwnocV1mKHu",
+      "decimals_expected": 9,
+      "supply_scope": "MIGRATION_NEW_CHAIN_NO_AGGREGATION",
+      "source": "https://docs.geodnet.com/geod-token/geod-token-introduction",
+      "labels": []
+    },
+    {
+      "asset_id": "nosana",
+      "symbol": "NOS",
+      "chain": "solana",
+      "address": "nosXBVoaCTtYdLvKY6Csb4AC8JCdQKKAaWYtx2ZMoo7",
+      "decimals_expected": 6,
+      "supply_scope": "SOLANA_MINT_SUPPLY_NOT_CIRCULATING",
+      "source": "https://learn.nosana.com/programs/token.html",
+      "labels": []
+    },
+    {
+      "asset_id": "helium",
+      "symbol": "HNT",
+      "chain": "solana",
+      "address": "hntyVP6YFm1Hg25TN9WGLqM12b8TQmcknKrdu1oxWux",
+      "decimals_expected": 8,
+      "supply_scope": "SOLANA_MINT_SUPPLY_NOT_CIRCULATING",
+      "source": "https://docs.helium.com/tokens/hnt-token/",
+      "labels": []
+    },
+    {
+      "asset_id": "pocket-network",
+      "symbol": "POKT",
+      "chain": "pocket",
+      "address": "upokt",
+      "decimals_expected": 6,
+      "supply_scope": "NATIVE_DENOM_REFERENCE_ONLY_UNVERIFIED_REST_CONTEXT",
+      "source": "https://docs.pocket.network/get-started/networks/",
+      "labels": []
+    }
+  ],
+  "unknown_scope": [
+    {
+      "asset_id": "iexec-rlc",
+      "chain": "arbitrum",
+      "reason": "CG reference not independently verified official exchange/contract mapping; not queried"
+    },
+    {
+      "asset_id": "dia-data",
+      "chain": "lasernet",
+      "reason": "Exact chain token contract not verified; not queried"
+    },
+    {
+      "asset_id": "pocket-network",
+      "chain": "wrappers",
+      "reason": "No verified current wrapper/bridge ownership or mint; not queried"
+    }
+  ],
+  "notes": "Verified official reference addresses are not proof of current beneficial ownership; never sum representations or infer exchange/independent whale flows."
+}
